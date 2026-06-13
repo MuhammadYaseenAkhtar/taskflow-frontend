@@ -1,5 +1,5 @@
 function App() {
-  return <div id="app">TaskFlow</div>
+  return <div>TaskFlow</div>;
 }
 
-export default App
+export default App;
