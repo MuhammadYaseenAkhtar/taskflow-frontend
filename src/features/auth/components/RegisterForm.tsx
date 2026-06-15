@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,10 +14,33 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router";
 import { Eye, EyeOff, Mail, User, Lock } from "lucide-react";
+import {
+  registerSchema,
+  type RegisterFormData,
+} from "@/features/auth/schemas/auth.schemas";
 
 function RegisterForm({ className }: { className?: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
+
+  const onSubmit = (data: RegisterFormData) => {
+    // eslint-disable-next-line no-console
+    console.log("Register form data:", data);
+  };
 
   return (
     <div className={cn("flex w-full flex-col gap-6", className)}>
@@ -57,7 +82,7 @@ function RegisterForm({ className }: { className?: string }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <form className="grid gap-4" onSubmit={(e) => e.preventDefault()}>
+          <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
             {/* Name field */}
             <div className="grid gap-2">
               <Label htmlFor="name">Full name</Label>
@@ -65,14 +90,19 @@ function RegisterForm({ className }: { className?: string }) {
                 <User className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
                 <Input
                   id="name"
-                  name="name"
                   type="text"
                   placeholder="John Doe"
-                  required
                   autoComplete="name"
                   className="pl-8"
+                  aria-invalid={!!errors.name}
+                  {...register("name")}
                 />
               </div>
+              {errors.name && (
+                <p className="text-[0.8rem] font-medium text-destructive">
+                  {errors.name.message}
+                </p>
+              )}
             </div>
 
             {/* Email field */}
@@ -82,14 +112,19 @@ function RegisterForm({ className }: { className?: string }) {
                 <Mail className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
                 <Input
                   id="email"
-                  name="email"
                   type="email"
                   placeholder="john@example.com"
-                  required
                   autoComplete="email"
                   className="pl-8"
+                  aria-invalid={!!errors.email}
+                  {...register("email")}
                 />
               </div>
+              {errors.email && (
+                <p className="text-[0.8rem] font-medium text-destructive">
+                  {errors.email.message}
+                </p>
+              )}
             </div>
 
             {/* Password field */}
@@ -99,12 +134,12 @@ function RegisterForm({ className }: { className?: string }) {
                 <Lock className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
                 <Input
                   id="password"
-                  name="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Create a strong password"
-                  required
                   autoComplete="new-password"
                   className="pl-8 pr-10"
+                  aria-invalid={!!errors.password}
+                  {...register("password")}
                 />
                 <button
                   type="button"
@@ -120,6 +155,11 @@ function RegisterForm({ className }: { className?: string }) {
                   )}
                 </button>
               </div>
+              {errors.password && (
+                <p className="text-[0.8rem] font-medium text-destructive">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
             {/* Confirm password field */}
@@ -129,12 +169,12 @@ function RegisterForm({ className }: { className?: string }) {
                 <Lock className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
                 <Input
                   id="confirmPassword"
-                  name="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   placeholder="Repeat your password"
-                  required
                   autoComplete="new-password"
                   className="pl-8 pr-10"
+                  aria-invalid={!!errors.confirmPassword}
+                  {...register("confirmPassword")}
                 />
                 <button
                   type="button"
@@ -152,14 +192,20 @@ function RegisterForm({ className }: { className?: string }) {
                   )}
                 </button>
               </div>
+              {errors.confirmPassword && (
+                <p className="text-[0.8rem] font-medium text-destructive">
+                  {errors.confirmPassword.message}
+                </p>
+              )}
             </div>
 
             <Button
               type="submit"
               className="mt-2 w-full cursor-pointer transition-all duration-200 active:scale-[0.98]"
               size="lg"
+              disabled={isSubmitting}
             >
-              Create account
+              {isSubmitting ? "Creating account…" : "Create account"}
             </Button>
           </form>
         </CardContent>
