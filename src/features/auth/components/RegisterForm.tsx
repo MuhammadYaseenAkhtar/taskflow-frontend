@@ -54,6 +54,10 @@ function RegisterForm({ className }: { className?: string }) {
       if (err instanceof ApiError) {
         if (err.status === 409) {
           setApiError("An account with this email already exists");
+        } else if (err.status === 429) {
+          setApiError(
+            "Too many attempts. Please wait before trying again.",
+          );
         } else if (err.status === 422 && err.data?.errors) {
           const fieldErrors = err.data.errors as Array<{
             path: string;
