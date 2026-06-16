@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { useNavigate, Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,20 +14,24 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { Link } from "react-router";
-import { Eye, EyeOff, Mail, User, Lock } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, User, Lock } from "lucide-react";
+import { register } from "@/features/auth/api/auth.api";
+import { ApiError } from "@/lib/api-error";
 import {
   registerSchema,
   type RegisterFormData,
 } from "@/features/auth/schemas/auth.schemas";
 
 function RegisterForm({ className }: { className?: string }) {
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const {
-    register,
+    register: registerField,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -37,9 +43,49 @@ function RegisterForm({ className }: { className?: string }) {
     },
   });
 
+  const { mutate, isPending } = useMutation({
+    mutationFn: register,
+    onSuccess: () => {
+      navigate("/auth/login", {
+        state: { message: "Account created. Please log in." },
+      });
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        if (err.status === 409) {
+          setApiError("An account with this email already exists");
+        } else if (err.status === 422 && err.data?.errors) {
+          const fieldErrors = err.data.errors as Array<{
+            path: string;
+            message: string;
+          }>;
+          for (const fe of fieldErrors) {
+            if (
+              fe.path === "name" ||
+              fe.path === "email" ||
+              fe.path === "password"
+            ) {
+              setError(fe.path, { message: fe.message });
+            }
+          }
+        } else {
+          setApiError(err.message);
+        }
+      } else {
+        setApiError("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  const isPendingSubmit = isSubmitting || isPending;
+
   const onSubmit = (data: RegisterFormData) => {
-    // eslint-disable-next-line no-console
-    console.log("Register form data:", data);
+    setApiError(null);
+    mutate({
+      name: data.name,
+      email: data.email,
+      password: data.password,
+    });
   };
 
   return (
@@ -95,7 +141,7 @@ function RegisterForm({ className }: { className?: string }) {
                   autoComplete="name"
                   className="pl-8"
                   aria-invalid={!!errors.name}
-                  {...register("name")}
+                  {...registerField("name")}
                 />
               </div>
               {errors.name && (
@@ -117,7 +163,7 @@ function RegisterForm({ className }: { className?: string }) {
                   autoComplete="email"
                   className="pl-8"
                   aria-invalid={!!errors.email}
-                  {...register("email")}
+                  {...registerField("email")}
                 />
               </div>
               {errors.email && (
@@ -139,7 +185,7 @@ function RegisterForm({ className }: { className?: string }) {
                   autoComplete="new-password"
                   className="pl-8 pr-10"
                   aria-invalid={!!errors.password}
-                  {...register("password")}
+                  {...registerField("password")}
                 />
                 <button
                   type="button"
@@ -174,7 +220,7 @@ function RegisterForm({ className }: { className?: string }) {
                   autoComplete="new-password"
                   className="pl-8 pr-10"
                   aria-invalid={!!errors.confirmPassword}
-                  {...register("confirmPassword")}
+                  {...registerField("confirmPassword")}
                 />
                 <button
                   type="button"
@@ -199,13 +245,26 @@ function RegisterForm({ className }: { className?: string }) {
               )}
             </div>
 
+            {apiError && (
+              <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {apiError}
+              </div>
+            )}
+
             <Button
               type="submit"
               className="mt-2 w-full cursor-pointer transition-all duration-200 active:scale-[0.98]"
               size="lg"
-              disabled={isSubmitting}
+              disabled={isPendingSubmit}
             >
-              {isSubmitting ? "Creating account…" : "Create account"}
+              {isPendingSubmit ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Creating account…
+                </>
+              ) : (
+                "Create account"
+              )}
             </Button>
           </form>
         </CardContent>
