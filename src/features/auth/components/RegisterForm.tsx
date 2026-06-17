@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 import { Eye, EyeOff, Loader2, Mail, User, Lock } from "lucide-react";
 import { register } from "@/features/auth/api/auth.api";
 import { ApiError } from "@/lib/api-error";
@@ -32,7 +31,7 @@ import {
  * - Error handling (rate-limit, duplicate email, field errors, generic)
  * - Redirect to login on success
  */
-function RegisterForm({ className }: { className?: string }) {
+function RegisterForm() {
   const navigate = useNavigate();
 
   // --- Local state ---
@@ -126,7 +125,7 @@ function RegisterForm({ className }: { className?: string }) {
   };
 
   return (
-    <div className={cn("flex w-full flex-col gap-6", className)}>
+    <div className="flex w-full flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col items-center gap-3 lg:hidden">
         <img
