@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, Link } from "react-router";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -65,6 +66,7 @@ function RegisterForm() {
 
     // On success: redirect to login with a success banner message
     onSuccess: () => {
+      toast.success("Account created! Please log in.");
       navigate("/auth/login", {
         state: { message: "Account created. Please log in." },
       });

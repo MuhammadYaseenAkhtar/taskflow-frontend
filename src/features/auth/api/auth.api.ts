@@ -89,3 +89,13 @@ export async function getMe(): Promise<MeResponse> {
   const { data } = await api.get<MeApiResponse>("/users/me");
   return data.data;
 }
+
+/**
+ * Log out the current user.
+ *
+ * Calls POST /auth/logout.
+ * Backend clears httpOnly cookies and invalidates the refresh token.
+ */
+export async function logout(): Promise<void> {
+  await api.post("/auth/logout");
+}

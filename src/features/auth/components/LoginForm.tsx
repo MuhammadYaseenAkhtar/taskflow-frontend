@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, Link } from "react-router";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -49,6 +50,7 @@ function LoginForm() {
   const { mutate, isPending } = useMutation({
     mutationFn: login,
     onSuccess: () => {
+      toast.success("Welcome back!");
       navigate("/dashboard");
     },
     onError: (err) => {
