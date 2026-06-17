@@ -20,7 +20,8 @@ export function useLogout() {
     onSuccess: () => {
       toast.success("Logged out successfully");
       // Clear all cached queries — useAuth will refetch on next mount
-      queryClient.clear();
+      // queryClient.clear(); // triggers 2 /me requests.
+      queryClient.setQueryData(["auth", "me"], null);
       navigate("/auth/login", { replace: true });
     },
   });
