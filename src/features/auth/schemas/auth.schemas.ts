@@ -41,5 +41,25 @@ export const registerSchema = z
     path: ["confirmPassword"],
   });
 
+/**
+ * Login form validation schema.
+ *
+ * Simpler than register — just email + password.
+ * Backend bcrypt limit is 72 chars; 128 here for frontend flexibility.
+ */
+export const loginSchema = z.object({
+  email: z
+    .email({ error: "Please enter a valid email address" })
+    .trim()
+    .toLowerCase(),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(128, "Password must be at most 128 characters"),
+});
+
 /** TypeScript type inferred from the schema for use in forms. */
 export type RegisterFormData = z.infer<typeof registerSchema>;
+
+/** TypeScript type for the login form. */
+export type LoginFormData = z.infer<typeof loginSchema>;

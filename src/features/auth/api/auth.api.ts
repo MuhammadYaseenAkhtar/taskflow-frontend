@@ -1,4 +1,5 @@
 import { api } from "@/lib/axios";
+import type { LoginFormData } from "@/features/auth/schemas/auth.schemas";
 
 /** Params expected by the register endpoint. */
 export interface RegisterParams {
@@ -21,6 +22,9 @@ export interface RegisterResponse {
   data: UserResponse;
 }
 
+/** Shape of the login response (same as register). */
+export type LoginResponse = RegisterResponse;
+
 /**
  * Send registration data to the backend.
  *
@@ -35,6 +39,23 @@ export async function register({
 }: RegisterParams): Promise<RegisterResponse> {
   const { data } = await api.post<RegisterResponse>("/auth/register", {
     name,
+    email,
+    password,
+  });
+  return data;
+}
+
+/**
+ * Log in with email and password.
+ *
+ * Calls POST /auth/login.
+ * Backend sets httpOnly access + refresh cookies on success.
+ */
+export async function login({
+  email,
+  password,
+}: LoginFormData): Promise<LoginResponse> {
+  const { data } = await api.post<LoginResponse>("/auth/login", {
     email,
     password,
   });
