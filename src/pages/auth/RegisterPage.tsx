@@ -2,21 +2,29 @@ import { RegisterForm } from "@/features/auth/components/RegisterForm";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import { CheckCircle2, Kanban, Users, Zap } from "lucide-react";
 
+/** Feature list shown on the branding panel. */
 const features = [
   { icon: Kanban, text: "Organize projects with boards & lists" },
   { icon: Users, text: "Collaborate with your team in real-time" },
   { icon: Zap, text: "Ship faster with powerful automations" },
 ];
 
+/**
+ * Registration page layout.
+ *
+ * Two-panel design:
+ * - Left panel (hidden on mobile): branding hero with logo, features, and trust signal
+ * - Right panel: the actual registration form
+ */
 function RegisterPage() {
   return (
     <div className="relative flex min-h-svh overflow-hidden">
-      {/* Theme toggle */}
+      {/* Theme toggle button — fixed position top-right */}
       <ThemeToggle className="fixed top-4 right-4 z-50" />
 
-      {/* Left: Branding panel */}
+      {/* Left: Branding panel — hidden on screens smaller than lg */}
       <div className="relative hidden w-1/2 flex-col justify-between bg-gradient-to-br from-violet-700 via-violet-600 to-indigo-700 p-12 text-white lg:flex">
-        {/* Decorative pattern overlay */}
+        {/* Subtle dot pattern overlay for texture */}
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.04]"
           style={{
@@ -25,11 +33,11 @@ function RegisterPage() {
           }}
         />
 
-        {/* Decorative gradient orbs */}
+        {/* Large blurred gradient orbs for visual depth */}
         <div className="pointer-events-none absolute top-1/4 -left-12 h-80 w-80 rounded-full bg-violet-400/20 blur-3xl" />
         <div className="pointer-events-none absolute bottom-1/4 -right-12 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" />
 
-        {/* Top: Logo & brand */}
+        {/* Top: Logo + app name */}
         <div className="relative z-10">
           <div className="flex items-center gap-3">
             <img
@@ -41,7 +49,7 @@ function RegisterPage() {
           </div>
         </div>
 
-        {/* Center: Hero text + features */}
+        {/* Center: Hero heading + feature list (animated entrance) */}
         <div className="relative z-10 -mt-20">
           <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 space-y-4">
             <h2 className="text-4xl font-bold leading-tight tracking-tight">
@@ -67,7 +75,7 @@ function RegisterPage() {
           </div>
         </div>
 
-        {/* Bottom: Trusted by */}
+        {/* Bottom: Trust signal (free trial mention) */}
         <div className="relative z-10 text-sm text-violet-200/60">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="size-4 text-violet-300" />
@@ -76,7 +84,7 @@ function RegisterPage() {
         </div>
       </div>
 
-      {/* Right: Form panel */}
+      {/* Right: Form panel — full width on mobile, half on desktop */}
       <div className="relative flex w-full items-center justify-center bg-gradient-to-br from-zinc-50 to-zinc-100/80 p-4 lg:w-1/2 dark:from-zinc-950 dark:to-zinc-900/80">
         <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 w-full max-w-sm">
           <RegisterForm />

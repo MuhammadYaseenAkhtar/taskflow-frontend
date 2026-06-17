@@ -22,12 +22,28 @@ import {
   type RegisterFormData,
 } from "@/features/auth/schemas/auth.schemas";
 
+/**
+ * Registration form component.
+ *
+ * Handles the full registration flow:
+ * - Form validation via React Hook Form + Zod
+ * - API submission via TanStack Query (useMutation)
+ * - Loading state (spinner on submit button)
+ * - Error handling (rate-limit, duplicate email, field errors, generic)
+ * - Redirect to login on success
+ */
 function RegisterForm({ className }: { className?: string }) {
   const navigate = useNavigate();
+
+  // --- Local state ---
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  // --- React Hook Form setup ---
+  // registerField: binds input elements to the form
+  // handleSubmit: validates and calls onSubmit
+  // setError: manually set field-level errors from the server
   const {
     register: registerField,
     handleSubmit,
@@ -43,22 +59,32 @@ function RegisterForm({ className }: { className?: string }) {
     },
   });
 
+  // --- TanStack Query mutation ---
+  // Sends the registration request to the backend
   const { mutate, isPending } = useMutation({
     mutationFn: register,
+
+    // On success: redirect to login with a success banner message
     onSuccess: () => {
       navigate("/auth/login", {
         state: { message: "Account created. Please log in." },
       });
     },
+
+    // On error: handle different HTTP status codes appropriately
     onError: (err) => {
       if (err instanceof ApiError) {
         if (err.status === 409) {
+          // 409 Conflict — email already taken
           setApiError("An account with this email already exists");
         } else if (err.status === 429) {
+          // 429 Too Many Requests — rate limited
           setApiError(
             "Too many attempts. Please wait before trying again.",
           );
         } else if (err.status === 422 && err.data?.errors) {
+          // 422 Unprocessable Entity — validation errors from backend
+          // Map field-level errors back to their respective form fields
           const fieldErrors = err.data.errors as Array<{
             path: string;
             message: string;
@@ -73,16 +99,23 @@ function RegisterForm({ className }: { className?: string }) {
             }
           }
         } else {
+          // Other error — show generic server message at the top
           setApiError(err.message);
         }
       } else {
+        // Non-ApiError — unexpected client-side error
         setApiError("Something went wrong. Please try again.");
       }
     },
   });
 
+  // Combined loading state from both form submission and mutation
   const isPendingSubmit = isSubmitting || isPending;
 
+  /**
+   * Called when the form passes validation.
+   * Clears any previous API error and fires the mutation.
+   */
   const onSubmit = (data: RegisterFormData) => {
     setApiError(null);
     mutate({
