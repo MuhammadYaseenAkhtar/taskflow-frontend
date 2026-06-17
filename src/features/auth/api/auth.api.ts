@@ -8,11 +8,20 @@ export interface RegisterParams {
   password: string;
 }
 
-/** A user object as returned by the backend. */
+/** A minimal user object returned by register and login. */
 export interface UserResponse {
   id: string;
   name: string;
   email: string;
+}
+
+/** Full user profile returned by GET /me. */
+export interface MeResponse {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  createdAt: string;
 }
 
 /** Shape of the server response on successful registration. */
@@ -60,4 +69,23 @@ export async function login({
     password,
   });
   return data;
+}
+
+/** Wrapper type for the GET /me response (same pattern as RegisterResponse). */
+interface MeApiResponse {
+  success: boolean;
+  message: string;
+  data: MeResponse;
+}
+
+/**
+ * Fetch the currently authenticated user's profile.
+ *
+ * Calls GET /me.
+ * Backend identifies the user via httpOnly cookie.
+ * Throws on 401 if not authenticated.
+ */
+export async function getMe(): Promise<MeResponse> {
+  const { data } = await api.get<MeApiResponse>("/users/me");
+  return data.data;
 }

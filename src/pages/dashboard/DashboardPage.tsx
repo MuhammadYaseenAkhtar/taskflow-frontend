@@ -1,16 +1,30 @@
+import { useAuth } from "@/features/auth/hooks/useAuth";
+
 /**
- * Dashboard page — placeholder.
+ * Dashboard page.
  *
  * Authenticated users land here after login.
- * Will be expanded with workspaces, projects, and tasks.
+ * Shows the user's name and a call to action.
  */
 function DashboardPage() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-svh items-center justify-center">
+        <p className="text-muted-foreground text-sm">Loading…</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-svh items-center justify-center">
       <div className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          Welcome{user ? `, ${user.name}` : ""}
+        </h1>
         <p className="text-muted-foreground mt-2 text-sm">
-          Welcome to TaskFlow. Start by creating a workspace.
+          Start by creating a workspace.
         </p>
       </div>
     </div>
