@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import LoginPage from "@/pages/auth/LoginPage";
 import RegisterPage from "@/pages/auth/RegisterPage";
 import DashboardPage from "@/pages/dashboard/DashboardPage";
+import NotFoundPage from "@/pages/NotFound";
 import ProtectedRoute from "@/router/ProtectedRoute";
 import GuestRoute from "@/router/GuestRoute";
 
@@ -34,6 +35,10 @@ const router = createBrowserRouter([
         <DashboardPage />
       </ProtectedRoute>
     ),
+  },
+  {
+    path: "*",
+    element: <NotFoundPage />,
   },
 ]);
 
