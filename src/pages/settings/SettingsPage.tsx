@@ -1,0 +1,237 @@
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { ArrowLeft, Camera, Key, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { getInitials } from "@/lib/utils";
+
+/** Settings sidebar sections. */
+type Section = "profile" | "password" | "avatar";
+
+/** Sidebar navigation items config. */
+const NAV_ITEMS: { id: Section; label: string; icon: typeof User }[] = [
+  { id: "profile", label: "Profile", icon: User },
+  { id: "password", label: "Password", icon: Key },
+  { id: "avatar", label: "Avatar", icon: Camera },
+];
+
+/**
+ * Settings page with sidebar navigation.
+ *
+ * Left sidebar lists sections (Profile, Password, Avatar).
+ * Right panel shows the selected section's form.
+ */
+function SettingsPage() {
+  const { user, isLoading } = useAuth();
+  const [activeSection, setActiveSection] = useState<Section>("profile");
+  const navigate = useNavigate();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-svh items-center justify-center">
+        <p className="text-muted-foreground text-sm">Loading…</p>
+      </div>
+    );
+  }
+
+  const initials = user ? getInitials(user.name) : "";
+
+  return (
+    <div className="flex min-h-svh flex-col">
+      <DashboardNavbar />
+
+      <main className="mx-auto flex w-full max-w-4xl flex-1 px-4 py-10">
+        {/* ── Sidebar ── */}
+        <aside className="mr-8 hidden w-48 shrink-0 md:block">
+          <nav className="sticky top-10 space-y-1" aria-label="Settings sections">
+            {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => setActiveSection(id)}
+                aria-current={activeSection === id ? "page" : undefined}
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors cursor-pointer ${
+                  activeSection === id
+                    ? "bg-primary/10 font-medium text-primary"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                }`}
+              >
+                <Icon className="size-4" />
+                {label}
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        {/* ── Content ── */}
+        <div className="min-w-0 flex-1">
+          {/* ── Back link ── */}
+          <button
+            onClick={() => navigate("/dashboard")}
+            className="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+          >
+            <ArrowLeft className="size-4" />
+            Back to Dashboard
+          </button>
+
+          <div className="mb-8">
+            <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Manage your account settings and preferences.
+            </p>
+          </div>
+
+          {/* ── Mobile section tabs (above content) ── */}
+          <div className="mb-6 flex gap-2 md:hidden">
+            {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => setActiveSection(id)}
+                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors cursor-pointer ${
+                  activeSection === id
+                    ? "bg-primary/10 font-medium text-primary"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                }`}
+              >
+                <Icon className="size-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {activeSection === "profile" && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+                    <User className="size-5 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle>Profile</CardTitle>
+                    <CardDescription>
+                      Your name and email address
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="settings-name">Name</Label>
+                  <Input
+                    id="settings-name"
+                    defaultValue={user?.name ?? ""}
+                    placeholder="Your name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="settings-email">Email</Label>
+                  <Input
+                    id="settings-email"
+                    type="email"
+                    defaultValue={user?.email ?? ""}
+                    placeholder="your@email.com"
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <Button disabled className="cursor-not-allowed">
+                    Save changes
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activeSection === "password" && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+                    <Key className="size-5 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle>Password</CardTitle>
+                    <CardDescription>
+                      Update your password to keep your account secure
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="settings-old-password">Current password</Label>
+                  <Input
+                    id="settings-old-password"
+                    type="password"
+                    placeholder="Enter your current password"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="settings-new-password">New password</Label>
+                  <Input
+                    id="settings-new-password"
+                    type="password"
+                    placeholder="Enter your new password"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="settings-confirm-password">Confirm new password</Label>
+                  <Input
+                    id="settings-confirm-password"
+                    type="password"
+                    placeholder="Confirm your new password"
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <Button disabled className="cursor-not-allowed">
+                    Update password
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activeSection === "avatar" && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+                    <Camera className="size-5 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle>Avatar</CardTitle>
+                    <CardDescription>
+                      Your profile picture displayed across TaskFlow
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-6">
+                  <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary select-none">
+                    {initials}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Button variant="outline" disabled className="cursor-not-allowed">
+                      <Camera className="size-4" />
+                      Upload photo
+                    </Button>
+                    <p className="text-muted-foreground text-xs">
+                      Avatar upload coming soon
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default SettingsPage;

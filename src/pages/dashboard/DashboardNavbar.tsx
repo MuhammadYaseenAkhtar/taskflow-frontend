@@ -1,20 +1,10 @@
-import { LogOut } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
-
-/**
- * Draws the user's initials from their name.
- * Handles single-word names gracefully.
- */
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((part) => part.charAt(0).toUpperCase())
-    .slice(0, 2)
-    .join("");
-}
+import { getInitials } from "@/lib/utils";
 
 /**
  * Dashboard top navigation bar.
@@ -26,6 +16,7 @@ function getInitials(name: string): string {
 export function DashboardNavbar() {
   const { user } = useAuth();
   const logoutMutation = useLogout();
+  const navigate = useNavigate();
 
   const initials = user ? getInitials(user.name) : "";
 
@@ -33,7 +24,12 @@ export function DashboardNavbar() {
     <header className="flex h-14 items-center justify-between border-b px-6">
       {/* Left — brand + user */}
       <div className="flex items-center gap-3">
-        <span className="text-sm font-semibold tracking-tight">TaskFlow</span>
+        <button
+          onClick={() => navigate("/dashboard")}
+          className="text-sm font-semibold tracking-tight cursor-pointer hover:opacity-80 transition-opacity"
+        >
+          TaskFlow
+        </button>
         {user && (
           <>
             <span className="text-muted-foreground hidden text-xs sm:inline">
@@ -58,6 +54,16 @@ export function DashboardNavbar() {
             {initials}
           </div>
         )}
+
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/settings")}
+          aria-label="Settings"
+          className="cursor-pointer"
+        >
+          <Settings className="size-4" />
+        </Button>
 
         <ThemeToggle />
 
