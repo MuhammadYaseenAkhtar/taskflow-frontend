@@ -1,12 +1,19 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router";
-import { ArrowLeft, Camera, Key, User } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Camera, Key, Loader2, User } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { ApiError } from "@/lib/api-error";
+import { updateProfile } from "@/features/settings/api/settings.api";
+import { updateProfileSchema, type UpdateProfileFormData } from "@/features/settings/schemas/settings.schemas";
 import { getInitials } from "@/lib/utils";
 
 /** Settings sidebar sections. */
@@ -27,8 +34,58 @@ const NAV_ITEMS: { id: Section; label: string; icon: typeof User }[] = [
  */
 function SettingsPage() {
   const { user, isLoading } = useAuth();
+  const queryClient = useQueryClient();
   const [activeSection, setActiveSection] = useState<Section>("profile");
+  const [apiError, setApiError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  const {
+    register: registerField,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<UpdateProfileFormData>({
+    resolver: zodResolver(updateProfileSchema),
+    defaultValues: {
+      name: user?.name ?? "",
+      email: user?.email ?? "",
+    },
+  });
+
+  const { mutate: saveProfile, isPending } = useMutation({
+    mutationFn: updateProfile,
+    onSuccess: (responseData) => {
+      toast.success("Profile updated");
+      // Directly update the cache with the PATCH response — no refetch needed
+      queryClient.setQueryData(["auth", "me"], responseData.data);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        if (err.status === 422 && err.data?.errors) {
+          const fieldErrors = err.data.errors as Array<{
+            path: string;
+            message: string;
+          }>;
+          for (const fe of fieldErrors) {
+            if (fe.path === "name" || fe.path === "email") {
+              setError(fe.path, { message: fe.message });
+            }
+          }
+        } else {
+          setApiError(err.message);
+        }
+      } else {
+        setApiError("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  const isPendingSubmit = isSubmitting || isPending;
+
+  const onSubmit = (data: UpdateProfileFormData) => {
+    setApiError(null);
+    saveProfile({ name: data.name, email: data.email });
+  };
 
   if (isLoading) {
     return (
@@ -117,29 +174,61 @@ function SettingsPage() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="settings-name">Name</Label>
-                  <Input
-                    id="settings-name"
-                    defaultValue={user?.name ?? ""}
-                    placeholder="Your name"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="settings-email">Email</Label>
-                  <Input
-                    id="settings-email"
-                    type="email"
-                    defaultValue={user?.email ?? ""}
-                    placeholder="your@email.com"
-                  />
-                </div>
-                <div className="flex justify-end">
-                  <Button disabled className="cursor-not-allowed">
-                    Save changes
-                  </Button>
-                </div>
+              <CardContent>
+                <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+                  <div className="space-y-2">
+                    <Label htmlFor="settings-name">Name</Label>
+                    <Input
+                      id="settings-name"
+                      placeholder="Your name"
+                      aria-invalid={!!errors.name}
+                      {...registerField("name")}
+                    />
+                    {errors.name && (
+                      <p className="text-[0.8rem] font-medium text-destructive">
+                        {errors.name.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="settings-email">Email</Label>
+                    <Input
+                      id="settings-email"
+                      type="email"
+                      placeholder="your@email.com"
+                      aria-invalid={!!errors.email}
+                      {...registerField("email")}
+                    />
+                    {errors.email && (
+                      <p className="text-[0.8rem] font-medium text-destructive">
+                        {errors.email.message}
+                      </p>
+                    )}
+                  </div>
+
+                  {apiError && (
+                    <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      {apiError}
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <Button
+                      type="submit"
+                      disabled={isPendingSubmit}
+                      className="cursor-pointer transition-all duration-200 active:scale-[0.98]"
+                    >
+                      {isPendingSubmit ? (
+                        <>
+                          <Loader2 className="mr-2 size-4 animate-spin" />
+                          Saving…
+                        </>
+                      ) : (
+                        "Save changes"
+                      )}
+                    </Button>
+                  </div>
+                </form>
               </CardContent>
             </Card>
           )}
