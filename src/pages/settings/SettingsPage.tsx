@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Camera, Key, Loader2, User } from "lucide-react";
+import { ArrowLeft, Camera, Eye, EyeOff, Key, Loader2, User } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,8 +12,8 @@ import { Label } from "@/components/ui/label";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ApiError } from "@/lib/api-error";
-import { updateProfile } from "@/features/settings/api/settings.api";
-import { updateProfileSchema, type UpdateProfileFormData } from "@/features/settings/schemas/settings.schemas";
+import { updateProfile, updatePassword } from "@/features/settings/api/settings.api";
+import { updateProfileSchema, updatePasswordSchema, type UpdateProfileFormData, type UpdatePasswordFormData } from "@/features/settings/schemas/settings.schemas";
 import { getInitials } from "@/lib/utils";
 
 /** Settings sidebar sections. */
@@ -37,8 +37,13 @@ function SettingsPage() {
   const queryClient = useQueryClient();
   const [activeSection, setActiveSection] = useState<Section>("profile");
   const [apiError, setApiError] = useState<string | null>(null);
+  const [passwordApiError, setPasswordApiError] = useState<string | null>(null);
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const navigate = useNavigate();
 
+  // ── Profile form ──
   const {
     register: registerField,
     handleSubmit,
@@ -56,7 +61,6 @@ function SettingsPage() {
     mutationFn: updateProfile,
     onSuccess: (responseData) => {
       toast.success("Profile updated");
-      // Directly update the cache with the PATCH response — no refetch needed
       queryClient.setQueryData(["auth", "me"], responseData.data);
     },
     onError: (err) => {
@@ -85,6 +89,63 @@ function SettingsPage() {
   const onSubmit = (data: UpdateProfileFormData) => {
     setApiError(null);
     saveProfile({ name: data.name, email: data.email });
+  };
+
+  // ── Password form ──
+  const {
+    register: registerPassword,
+    handleSubmit: handlePasswordSubmit,
+    setError: setPasswordError,
+    formState: { errors: passwordErrors, isSubmitting: isPasswordSubmitting },
+  } = useForm<UpdatePasswordFormData>({
+    resolver: zodResolver(updatePasswordSchema),
+    defaultValues: {
+      oldPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+  });
+
+  const { mutate: updateUserPassword, isPending: isPasswordPending } = useMutation({
+    mutationFn: updatePassword,
+    onSuccess: () => {
+      toast.success("Password updated. Please log in again.");
+      queryClient.setQueryData(["auth", "me"], null);
+      navigate("/auth/login", {
+        state: { message: "Password updated. Please log in." },
+      });
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          setPasswordApiError("Current password is incorrect");
+        } else if (err.status === 422 && err.data?.errors) {
+          const fieldErrors = err.data.errors as Array<{
+            path: string;
+            message: string;
+          }>;
+          for (const fe of fieldErrors) {
+            if (fe.path === "oldPassword" || fe.path === "newPassword") {
+              setPasswordError(fe.path, { message: fe.message });
+            }
+          }
+        } else {
+          setPasswordApiError(err.message);
+        }
+      } else {
+        setPasswordApiError("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  const isPasswordPendingSubmit = isPasswordSubmitting || isPasswordPending;
+
+  const onPasswordSubmit = (data: UpdatePasswordFormData) => {
+    setPasswordApiError(null);
+    updateUserPassword({
+      oldPassword: data.oldPassword,
+      newPassword: data.newPassword,
+    });
   };
 
   if (isLoading) {
@@ -248,36 +309,116 @@ function SettingsPage() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="settings-old-password">Current password</Label>
-                  <Input
-                    id="settings-old-password"
-                    type="password"
-                    placeholder="Enter your current password"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="settings-new-password">New password</Label>
-                  <Input
-                    id="settings-new-password"
-                    type="password"
-                    placeholder="Enter your new password"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="settings-confirm-password">Confirm new password</Label>
-                  <Input
-                    id="settings-confirm-password"
-                    type="password"
-                    placeholder="Confirm your new password"
-                  />
-                </div>
-                <div className="flex justify-end">
-                  <Button disabled className="cursor-not-allowed">
-                    Update password
-                  </Button>
-                </div>
+              <CardContent>
+                <form className="space-y-4" onSubmit={handlePasswordSubmit(onPasswordSubmit)}>
+                  <div className="space-y-2">
+                    <Label htmlFor="settings-old-password">Current password</Label>
+                    <div className="relative">
+                      <Input
+                        id="settings-old-password"
+                        type={showOldPassword ? "text" : "password"}
+                        placeholder="Enter your current password"
+                        autoComplete="current-password"
+                        className="pr-10"
+                        aria-invalid={!!passwordErrors.oldPassword}
+                        {...registerPassword("oldPassword")}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowOldPassword(!showOldPassword)}
+                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 transition-colors"
+                        aria-label={showOldPassword ? "Hide password" : "Show password"}
+                        tabIndex={-1}
+                      >
+                        {showOldPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                    {passwordErrors.oldPassword && (
+                      <p className="text-[0.8rem] font-medium text-destructive">
+                        {passwordErrors.oldPassword.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="settings-new-password">New password</Label>
+                    <div className="relative">
+                      <Input
+                        id="settings-new-password"
+                        type={showNewPassword ? "text" : "password"}
+                        placeholder="Enter your new password"
+                        autoComplete="new-password"
+                        className="pr-10"
+                        aria-invalid={!!passwordErrors.newPassword}
+                        {...registerPassword("newPassword")}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 transition-colors"
+                        aria-label={showNewPassword ? "Hide password" : "Show password"}
+                        tabIndex={-1}
+                      >
+                        {showNewPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                    {passwordErrors.newPassword && (
+                      <p className="text-[0.8rem] font-medium text-destructive">
+                        {passwordErrors.newPassword.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="settings-confirm-password">Confirm new password</Label>
+                    <div className="relative">
+                      <Input
+                        id="settings-confirm-password"
+                        type={showConfirmPassword ? "text" : "password"}
+                        placeholder="Confirm your new password"
+                        autoComplete="new-password"
+                        className="pr-10"
+                        aria-invalid={!!passwordErrors.confirmPassword}
+                        {...registerPassword("confirmPassword")}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 transition-colors"
+                        aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                        tabIndex={-1}
+                      >
+                        {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                    {passwordErrors.confirmPassword && (
+                      <p className="text-[0.8rem] font-medium text-destructive">
+                        {passwordErrors.confirmPassword.message}
+                      </p>
+                    )}
+                  </div>
+
+                  {passwordApiError && (
+                    <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      {passwordApiError}
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <Button
+                      type="submit"
+                      disabled={isPasswordPendingSubmit}
+                      className="cursor-pointer transition-all duration-200 active:scale-[0.98]"
+                    >
+                      {isPasswordPendingSubmit ? (
+                        <>
+                          <Loader2 className="mr-2 size-4 animate-spin" />
+                          Updating…
+                        </>
+                      ) : (
+                        "Update password"
+                      )}
+                    </Button>
+                  </div>
+                </form>
               </CardContent>
             </Card>
           )}
