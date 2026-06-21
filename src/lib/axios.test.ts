@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { AxiosError } from "axios";
-import { api } from "@/lib/axios";
 import { ApiError } from "@/lib/api-error";
+
+// Mock env so the test works without a .env file (e.g. in CI).
+vi.mock("@/lib/env", () => ({
+  env: { VITE_API_URL: "http://localhost:3000" },
+}));
+
+import { api } from "@/lib/axios";
 
 /**
  * Create a minimal AxiosError that the interceptor can inspect.
