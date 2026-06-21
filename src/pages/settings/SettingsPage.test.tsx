@@ -92,7 +92,12 @@ async function fillAndSubmitPassword(
 describe("SettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useAuth).mockReturnValue({ user: MOCK_USER, isLoading: false });
+    vi.mocked(useAuth).mockReturnValue({
+      user: MOCK_USER,
+      isLoading: false,
+      isAuthenticated: true,
+      error: null,
+    });
   });
 
   describe("rendering", () => {
@@ -116,7 +121,12 @@ describe("SettingsPage", () => {
     });
 
     it("shows loading state when user is loading", () => {
-      vi.mocked(useAuth).mockReturnValue({ user: null, isLoading: true });
+      vi.mocked(useAuth).mockReturnValue({
+        user: null,
+        isLoading: true,
+        isAuthenticated: false,
+        error: null,
+      });
 
       renderPage();
 
