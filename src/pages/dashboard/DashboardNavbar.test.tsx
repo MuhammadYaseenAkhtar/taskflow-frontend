@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DashboardNavbar } from "./DashboardNavbar";
 import { ThemeProvider } from "@/features/theme/ThemeProvider";
@@ -10,17 +11,29 @@ vi.mock("@/features/auth/hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
 
+vi.mock("@/lib/env", () => ({
+  env: { VITE_API_URL: "http://localhost:3000" },
+}));
+
 vi.mock("@/features/auth/hooks/useLogout", () => ({
   useLogout: vi.fn(),
 }));
 
 function renderNavbar() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
   return render(
-    <ThemeProvider>
-      <MemoryRouter>
-        <DashboardNavbar />
-      </MemoryRouter>
-    </ThemeProvider>,
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <MemoryRouter>
+          <DashboardNavbar />
+        </MemoryRouter>
+      </ThemeProvider>
+    </QueryClientProvider>,
   );
 }
 
