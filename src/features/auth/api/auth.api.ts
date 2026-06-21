@@ -99,3 +99,14 @@ export async function getMe(): Promise<MeResponse> {
 export async function logout(): Promise<void> {
   await api.post("/auth/logout");
 }
+
+/**
+ * Log out of all active sessions (all devices).
+ *
+ * Calls POST /auth/logout-all.
+ * Backend invalidates all refresh tokens for the current user.
+ * The user will need to log in again on every device.
+ */
+export async function logoutAll(): Promise<void> {
+  await api.post("/auth/logout-all");
+}

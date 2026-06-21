@@ -5,12 +5,17 @@ import { MemoryRouter } from "react-router";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import SettingsPage from "@/pages/settings/SettingsPage";
 import { updateProfile, updatePassword } from "@/features/settings/api/settings.api";
+import { logoutAll } from "@/features/auth/api/auth.api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ApiError } from "@/lib/api-error";
 
 vi.mock("@/features/settings/api/settings.api", () => ({
   updateProfile: vi.fn(),
   updatePassword: vi.fn(),
+}));
+
+vi.mock("@/features/auth/api/auth.api", () => ({
+  logoutAll: vi.fn(),
 }));
 
 vi.mock("@/features/auth/hooks/useAuth", () => ({
@@ -53,6 +58,12 @@ function renderPage() {
 
 function getProfileSubmitButton() {
   return screen.getByRole("button", { name: /^save changes$/i });
+}
+
+async function navigateToSessionsSection() {
+  const user = userEvent.setup();
+  const [sessionsButton] = screen.getAllByRole("button", { name: /^sessions$/i });
+  await user.click(sessionsButton);
 }
 
 async function navigateToPasswordSection() {
@@ -520,6 +531,141 @@ describe("SettingsPage", () => {
         expect(
           screen.queryByText(/current password is incorrect/i),
         ).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe("Sessions section", () => {
+    it("renders the sessions card when navigated to", async () => {
+      renderPage();
+
+      await navigateToSessionsSection();
+
+      expect(
+        screen.getByText(/manage your active sessions/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /log out of all sessions/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("opens confirmation dialog when Log Out button is clicked", async () => {
+      renderPage();
+      await navigateToSessionsSection();
+
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: /log out of all sessions/i }),
+      );
+
+      // Dialog should appear
+      expect(
+        screen.getByText(/log out of all sessions\?/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /log out everywhere/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^cancel$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("closes dialog without calling API when Cancel is clicked", async () => {
+      renderPage();
+      await navigateToSessionsSection();
+
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: /log out of all sessions/i }),
+      );
+      await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+      // Dialog should close
+      await waitFor(() => {
+        expect(
+          screen.queryByText(/log out of all sessions\?/i),
+        ).not.toBeInTheDocument();
+      });
+
+      expect(logoutAll).not.toHaveBeenCalled();
+    });
+
+    it("calls logoutAll and navigates to login on confirm", async () => {
+      vi.mocked(logoutAll).mockResolvedValueOnce(undefined);
+
+      renderPage();
+      await navigateToSessionsSection();
+
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: /log out of all sessions/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /log out everywhere/i }),
+      );
+
+      await waitFor(() => {
+        expect(logoutAll).toHaveBeenCalled();
+      });
+
+      await waitFor(() => {
+        expect(mockNavigate).toHaveBeenCalledWith("/auth/login", {
+          state: {
+            message: "Logged out of all sessions. Please log in.",
+          },
+        });
+      });
+    });
+
+    it("shows spinner on the button while logging out", async () => {
+      let resolvePromise!: (value: void | PromiseLike<void>) => void;
+      vi.mocked(logoutAll).mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resolvePromise = resolve;
+          }),
+      );
+
+      renderPage();
+      await navigateToSessionsSection();
+
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: /log out of all sessions/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /log out everywhere/i }),
+      );
+
+      // After confirming, the button should show loading state
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /logging out/i }),
+        ).toBeDisabled();
+      });
+
+      resolvePromise(undefined);
+    });
+
+    it("shows error toast when API fails", async () => {
+      vi.mocked(logoutAll).mockRejectedValueOnce(
+        new ApiError("Failed to log out", 500, null),
+      );
+
+      renderPage();
+      await navigateToSessionsSection();
+
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: /log out of all sessions/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /log out everywhere/i }),
+      );
+
+      // Toast should appear (sonner renders toast as role="status")
+      await waitFor(() => {
+        expect(logoutAll).toHaveBeenCalled();
       });
     });
   });

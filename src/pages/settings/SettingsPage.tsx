@@ -3,7 +3,17 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Camera, Eye, EyeOff, Key, Loader2, User } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Camera, Eye, EyeOff, Key, Loader2, Shield, User } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,16 +23,18 @@ import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ApiError } from "@/lib/api-error";
 import { updateProfile, updatePassword } from "@/features/settings/api/settings.api";
+import { logoutAll } from "@/features/auth/api/auth.api";
 import { updateProfileSchema, updatePasswordSchema, type UpdateProfileFormData, type UpdatePasswordFormData } from "@/features/settings/schemas/settings.schemas";
 import { getInitials } from "@/lib/utils";
 
 /** Settings sidebar sections. */
-type Section = "profile" | "password" | "avatar";
+type Section = "profile" | "password" | "avatar" | "sessions";
 
 /** Sidebar navigation items config. */
 const NAV_ITEMS: { id: Section; label: string; icon: typeof User }[] = [
   { id: "profile", label: "Profile", icon: User },
   { id: "password", label: "Password", icon: Key },
+  { id: "sessions", label: "Sessions", icon: Shield },
   { id: "avatar", label: "Avatar", icon: Camera },
 ];
 
@@ -41,6 +53,7 @@ function SettingsPage() {
   const [showOldPassword, setShowOldPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showLogoutAllDialog, setShowLogoutAllDialog] = useState(false);
   const navigate = useNavigate();
 
   // ── Profile form ──
@@ -147,6 +160,25 @@ function SettingsPage() {
       newPassword: data.newPassword,
     });
   };
+
+  // ── Sessions ──
+  const { mutate: logoutAllSessions, isPending: isLoggingOutAll } = useMutation({
+    mutationFn: logoutAll,
+    onSuccess: () => {
+      toast.success("Logged out of all sessions");
+      queryClient.setQueryData(["auth", "me"], null);
+      navigate("/auth/login", {
+        state: { message: "Logged out of all sessions. Please log in." },
+      });
+    },
+    onError: (err) => {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : "Something went wrong. Please try again.";
+      toast.error(message);
+    },
+  });
 
   if (isLoading) {
     return (
@@ -419,6 +451,84 @@ function SettingsPage() {
                     </Button>
                   </div>
                 </form>
+              </CardContent>
+            </Card>
+          )}
+
+          {activeSection === "sessions" && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+                    <Shield className="size-5 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle>Sessions</CardTitle>
+                    <CardDescription>
+                      Manage your active sessions and devices
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
+                  If you suspect someone else has accessed your account, you can
+                  log out of all active sessions. This will sign out every
+                  device, including this one. You will need to log in again.
+                </p>
+
+                <div className="flex justify-end">
+                  <Button
+                    variant="destructive"
+                    onClick={() => setShowLogoutAllDialog(true)}
+                    disabled={isLoggingOutAll}
+                    className="cursor-pointer transition-all duration-200 active:scale-[0.98]"
+                  >
+                    {isLoggingOutAll ? (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                        Logging out…
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle className="mr-2 size-4" />
+                        Log out of all sessions
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                <AlertDialog
+                  open={showLogoutAllDialog}
+                  onOpenChange={setShowLogoutAllDialog}
+                >
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        Log out of all sessions?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will sign you out on every device, including this
+                        one. You will need to log in again. Are you sure you
+                        want to continue?
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel className="cursor-pointer">
+                        Cancel
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => {
+                          setShowLogoutAllDialog(false);
+                          logoutAllSessions();
+                        }}
+                        className="cursor-pointer bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        Log out everywhere
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </CardContent>
             </Card>
           )}
