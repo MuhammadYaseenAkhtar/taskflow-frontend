@@ -110,3 +110,14 @@ export async function logout(): Promise<void> {
 export async function logoutAll(): Promise<void> {
   await api.post("/auth/logout-all");
 }
+
+/**
+ * Refresh the access token using the httpOnly refresh cookie.
+ *
+ * Calls POST /auth/refresh. The browser automatically sends the
+ * refresh cookie. On success, the backend sets new access + refresh
+ * cookies. On failure, both cookies are cleared.
+ */
+export async function refreshToken(): Promise<void> {
+  await api.post("/auth/refresh");
+}
