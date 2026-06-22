@@ -15,6 +15,13 @@ interface CreateWorkspaceApiResponse {
   data: WorkspaceItem;
 }
 
+/** Shape of the list workspaces API response. */
+interface ListWorkspacesApiResponse {
+  success: boolean;
+  message: string;
+  data: WorkspaceItem[];
+}
+
 /**
  * Create a new workspace.
  *
@@ -28,5 +35,16 @@ export async function createWorkspace(
     "/workspaces",
     { name },
   );
+  return data.data;
+}
+
+/**
+ * List all accessible workspaces.
+ *
+ * Calls GET /workspaces.
+ * Returns an array of workspaces with the caller's role in each.
+ */
+export async function listWorkspaces(): Promise<WorkspaceItem[]> {
+  const { data } = await api.get<ListWorkspacesApiResponse>("/workspaces");
   return data.data;
 }

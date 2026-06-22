@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { getInitials } from "@/lib/utils";
-import { CreateWorkspaceDialog } from "@/features/workspaces/components/CreateWorkspaceDialog";
+import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwitcher";
 
 /**
  * Dashboard top navigation bar.
@@ -45,7 +45,7 @@ export function DashboardNavbar() {
 
       {/* Right — create, avatar, theme, logout */}
       <div className="flex items-center gap-1">
-        <CreateWorkspaceDialog />
+        <WorkspaceSwitcher />
         {/* Avatar circle — placeholder for future image upload */}
         {user && (
           <div

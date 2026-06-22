@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -26,6 +26,7 @@ import {
 
 export function CreateWorkspaceDialog() {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
 
   const {
     register,
@@ -42,6 +43,7 @@ export function CreateWorkspaceDialog() {
     mutationFn: createWorkspace,
     onSuccess: () => {
       toast.success("Workspace created!");
+      queryClient.invalidateQueries({ queryKey: ["workspaces"] });
       reset();
       setOpen(false);
     },
