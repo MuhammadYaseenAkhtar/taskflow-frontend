@@ -6,15 +6,19 @@ import { CreateWorkspaceDialog } from "@/features/workspaces/components/CreateWo
 import { listWorkspaces } from "@/features/workspaces/api/workspace.api";
 import type { WorkspaceItem } from "@/features/workspaces/api/workspace.api";
 
+interface WorkspaceSwitcherProps {
+  activeId: string | null;
+  onWorkspaceChange: (id: string | null) => void;
+}
+
 /**
  * Workspace switcher dropdown.
  *
  * Fetches the user's accessible workspaces and lets them pick one.
  * The "New workspace" button at the bottom opens the CreateWorkspaceDialog.
  */
-export function WorkspaceSwitcher() {
+export function WorkspaceSwitcher({ activeId, onWorkspaceChange }: WorkspaceSwitcherProps) {
   const [open, setOpen] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   const { data: workspaces, isLoading, isError } = useQuery({
@@ -87,7 +91,7 @@ export function WorkspaceSwitcher() {
                   <button
                     key={ws.id}
                     onClick={() => {
-                      setActiveId(ws.id);
+                      onWorkspaceChange(ws.id);
                       setOpen(false);
                     }}
                     className="flex w-full cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-sm hover:bg-accent transition-colors"

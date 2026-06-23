@@ -7,6 +7,11 @@ import { useLogout } from "@/features/auth/hooks/useLogout";
 import { getInitials } from "@/lib/utils";
 import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwitcher";
 
+interface DashboardNavbarProps {
+  activeId?: string | null;
+  onWorkspaceChange?: (id: string | null) => void;
+}
+
 /**
  * Dashboard top navigation bar.
  *
@@ -14,7 +19,10 @@ import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwi
  * and a logout button. Settings and avatar upload will be added
  * alongside the settings page.
  */
-export function DashboardNavbar() {
+export function DashboardNavbar({
+  activeId = null,
+  onWorkspaceChange = () => {},
+}: DashboardNavbarProps) {
   const { user } = useAuth();
   const logoutMutation = useLogout();
   const navigate = useNavigate();
@@ -45,7 +53,7 @@ export function DashboardNavbar() {
 
       {/* Right — create, avatar, theme, logout */}
       <div className="flex items-center gap-1">
-        <WorkspaceSwitcher />
+        <WorkspaceSwitcher activeId={activeId} onWorkspaceChange={onWorkspaceChange} />
         {/* Avatar circle — placeholder for future image upload */}
         {user && (
           <div

@@ -90,7 +90,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText("TaskFlow")).toBeInTheDocument();
     expect(screen.getByText("Welcome, Jane Doe")).toBeInTheDocument();
     expect(
-      screen.getByText(/start by creating a workspace/i),
+      screen.getByText("Select or create a workspace to get started."),
     ).toBeInTheDocument();
   });
 

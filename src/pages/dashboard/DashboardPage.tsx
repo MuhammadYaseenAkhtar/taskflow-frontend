@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 
@@ -9,6 +10,7 @@ import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
  */
 function DashboardPage() {
   const { user, isLoading } = useAuth();
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -20,15 +22,21 @@ function DashboardPage() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <DashboardNavbar />
+      <DashboardNavbar activeId={activeId} onWorkspaceChange={setActiveId} />
       <main className="flex flex-1 items-center justify-center">
         <div className="text-center">
           <h1 className="text-3xl font-bold tracking-tight">
             Welcome{user ? `, ${user.name}` : ""}
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
-            Start by creating a workspace.
-          </p>
+          {activeId ? (
+            <p className="text-muted-foreground mt-2 text-sm">
+              Workspace selected
+            </p>
+          ) : (
+            <p className="text-muted-foreground mt-2 text-sm">
+              Select or create a workspace to get started.
+            </p>
+          )}
         </div>
       </main>
     </div>
