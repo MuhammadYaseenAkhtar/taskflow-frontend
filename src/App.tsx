@@ -9,7 +9,7 @@ function App() {
       <Toaster
         richColors
         closeButton
-        position="top-right"
+        position="top-center"
         toastOptions={{
           duration: 4000,
         }}

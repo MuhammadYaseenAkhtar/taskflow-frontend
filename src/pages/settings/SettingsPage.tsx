@@ -235,7 +235,7 @@ function SettingsPage() {
           </div>
 
           {/* ── Mobile section tabs (above content) ── */}
-          <div className="mb-6 flex gap-2 md:hidden">
+          <div className="mb-6 flex gap-2 overflow-x-auto flex-nowrap -mx-4 px-4 md:hidden scrollbar-none">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
