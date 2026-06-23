@@ -4,6 +4,7 @@ import LoginPage from "@/pages/auth/LoginPage";
 import RegisterPage from "@/pages/auth/RegisterPage";
 import DashboardPage from "@/pages/dashboard/DashboardPage";
 import SettingsPage from "@/pages/settings/SettingsPage";
+import WorkspaceDetailPage from "@/pages/workspaces/WorkspaceDetailPage";
 import NotFoundPage from "@/pages/NotFound";
 import ProtectedRoute from "@/router/ProtectedRoute";
 import GuestRoute from "@/router/GuestRoute";
@@ -42,6 +43,14 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <SettingsPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/workspaces/:workspaceId",
+    element: (
+      <ProtectedRoute>
+        <WorkspaceDetailPage />
       </ProtectedRoute>
     ),
   },
