@@ -22,6 +22,13 @@ interface ListWorkspacesApiResponse {
   data: WorkspaceItem[];
 }
 
+/** Shape of a single workspace API response. */
+interface WorkspaceApiResponse {
+  success: boolean;
+  message: string;
+  data: WorkspaceItem;
+}
+
 /**
  * Create a new workspace.
  *
@@ -46,5 +53,17 @@ export async function createWorkspace(
  */
 export async function listWorkspaces(): Promise<WorkspaceItem[]> {
   const { data } = await api.get<ListWorkspacesApiResponse>("/workspaces");
+  return data.data;
+}
+
+/**
+ * Get a single workspace by ID.
+ *
+ * Calls GET /workspaces/{id}.
+ */
+export async function getWorkspace(id: string): Promise<WorkspaceItem> {
+  const { data } = await api.get<WorkspaceApiResponse>(
+    `/workspaces/${id}`,
+  );
   return data.data;
 }

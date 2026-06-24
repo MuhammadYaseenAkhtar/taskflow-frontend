@@ -1,4 +1,8 @@
-import { ArrowLeft, Building2, Pencil, Trash2 } from "lucide-react";
+import { useEffect } from "react";
+import { ArrowLeft, Building2, Loader2, Pencil, Trash2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,18 +15,99 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
-
-const WORKSPACE_ROLE = "OWNER";
+import { getWorkspace } from "@/features/workspaces/api/workspace.api";
+import {
+  updateWorkspaceSchema,
+  type UpdateWorkspaceFormData,
+} from "@/features/workspaces/schemas/workspace.schemas";
 
 /**
  * Workspace detail page.
  *
  * Shows workspace details and settings.
- * Currently a UI skeleton — API integration coming next.
  */
 function WorkspaceDetailPage() {
   const navigate = useNavigate();
   const { workspaceId } = useParams<{ workspaceId: string }>();
+
+  const {
+    data: workspace,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["workspaces", workspaceId],
+    queryFn: () => getWorkspace(workspaceId!),
+    enabled: !!workspaceId,
+  });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<UpdateWorkspaceFormData>({
+    resolver: zodResolver(updateWorkspaceSchema),
+    defaultValues: { name: "" },
+  });
+
+  // Populate the form with workspace data once loaded
+  useEffect(() => {
+    if (workspace) {
+      reset({ name: workspace.name });
+    }
+  }, [workspace, reset]);
+
+  const onSubmit = (data: UpdateWorkspaceFormData) => {
+    // Next step: updateWorkspace API call will go here
+    console.log("Workspace name submitted:", data.name);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-svh flex-col">
+        <DashboardNavbar />
+        <main className="flex flex-1 items-center justify-center">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            Loading workspace…
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (isError || !workspace) {
+    return (
+      <div className="flex min-h-svh flex-col">
+        <DashboardNavbar />
+        <main className="flex flex-1 items-center justify-center">
+          <div className="text-center">
+            <p className="text-sm text-destructive">
+              {error instanceof Error
+                ? error.message
+                : "Failed to load workspace"}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/dashboard")}
+              className="mt-4 cursor-pointer"
+            >
+              <ArrowLeft className="mr-1.5 size-3.5" />
+              Back to Dashboard
+            </Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // Format created date
+  const createdDate = new Date(workspace.createdAt).toLocaleDateString(
+    "en-US",
+    { month: "long", day: "numeric", year: "numeric" },
+  );
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -46,14 +131,14 @@ function WorkspaceDetailPage() {
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight">
-                My Workspace
+                {workspace.name}
               </h1>
               <div className="mt-1 flex items-center gap-2">
                 <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                  {WORKSPACE_ROLE}
+                  {workspace.role}
                 </span>
                 <span className="text-muted-foreground text-xs">
-                  Created Jan 1, 2024
+                  Created {createdDate}
                 </span>
               </div>
             </div>
@@ -76,26 +161,28 @@ function WorkspaceDetailPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
               <Label htmlFor="workspace-name">Name</Label>
               <Input
                 id="workspace-name"
-                defaultValue="My Workspace"
                 placeholder="Workspace name"
+                aria-invalid={!!errors.name}
+                {...register("name")}
               />
+              {errors.name && (
+                <p className="text-[0.8rem] font-medium text-destructive">
+                  {errors.name.message}
+                </p>
+              )}
               <div className="flex justify-end">
-                <Button
-                  type="button"
-                  disabled
-                  className="cursor-not-allowed opacity-50"
-                >
+                <Button type="submit" className="cursor-pointer">
                   Save changes
                 </Button>
               </div>
               <p className="text-muted-foreground text-xs">
                 Name must be between 2 and 100 characters.
               </p>
-            </div>
+            </form>
           </CardContent>
         </Card>
 
@@ -134,12 +221,6 @@ function WorkspaceDetailPage() {
           </CardContent>
         </Card>
 
-        {/* ── Workspace ID (hidden helper) ── */}
-        {workspaceId && (
-          <p className="text-muted-foreground/40 mt-8 text-center text-[0.7rem]">
-            ID: {workspaceId}
-          </p>
-        )}
       </main>
     </div>
   );
