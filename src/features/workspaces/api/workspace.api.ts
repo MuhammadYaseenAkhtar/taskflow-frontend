@@ -67,3 +67,20 @@ export async function getWorkspace(id: string): Promise<WorkspaceItem> {
   );
   return data.data;
 }
+
+/**
+ * Update a workspace name.
+ *
+ * Calls PATCH /workspaces/{id}.
+ * Requires OWNER role on the backend.
+ */
+export async function updateWorkspace(
+  id: string,
+  name: string,
+): Promise<WorkspaceItem> {
+  const { data } = await api.patch<WorkspaceApiResponse>(
+    `/workspaces/${id}`,
+    { name },
+  );
+  return data.data;
+}

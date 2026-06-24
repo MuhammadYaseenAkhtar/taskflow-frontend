@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useState } from "react";
 import { ArrowLeft, Building2, Loader2, Pencil, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,18 +15,131 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ApiError } from "@/lib/api-error";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
-import { getWorkspace } from "@/features/workspaces/api/workspace.api";
+import {
+  getWorkspace,
+  updateWorkspace,
+} from "@/features/workspaces/api/workspace.api";
 import {
   updateWorkspaceSchema,
   type UpdateWorkspaceFormData,
 } from "@/features/workspaces/schemas/workspace.schemas";
 
 /**
- * Workspace detail page.
- *
- * Shows workspace details and settings.
+ * Writable workspace name card extracted as a separate component
+ * so it can be keyed on workspaceId. When the key changes, React
+ * unmounts the old form (discarding stale RHF state) and mounts
+ * a fresh one with the correct default value.
  */
+function WorkspaceNameForm({
+  workspaceId,
+  name,
+}: {
+  workspaceId: string;
+  name: string;
+}) {
+  const [fieldValue, setFieldValue] = useState(name);
+  const [savedValue, setSavedValue] = useState(name);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    getValues,
+    formState: { errors },
+  } = useForm<UpdateWorkspaceFormData>({
+    resolver: zodResolver(updateWorkspaceSchema),
+    defaultValues: { name },
+  });
+
+  const queryClient = useQueryClient();
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: (newName: string) => updateWorkspace(workspaceId, newName),
+    onSuccess: () => {
+      toast.success("Workspace name updated!");
+      setSavedValue(getValues("name"));
+      reset(getValues());
+      queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId] });
+      queryClient.invalidateQueries({ queryKey: ["workspaces"] });
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        if (err.status === 422 && err.data?.errors) {
+          const fieldErrors = err.data.errors as Array<{
+            path: string;
+            message: string;
+          }>;
+          for (const fe of fieldErrors) {
+            if (fe.path === "name") {
+              setError("name", { message: fe.message });
+              return;
+            }
+          }
+        }
+        toast.error(err.message);
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  const onSubmit = (data: UpdateWorkspaceFormData) => {
+    mutate(data.name);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+            <Pencil className="size-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Workspace name</CardTitle>
+            <CardDescription>Change the name of this workspace</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+          <Label htmlFor="workspace-name">Name</Label>
+          <Input
+            id="workspace-name"
+            placeholder="Workspace name"
+            aria-invalid={!!errors.name}
+            {...register("name", {
+              onChange: (e) => setFieldValue(e.target.value),
+            })}
+          />
+          {errors.name && (
+            <p className="text-[0.8rem] font-medium text-destructive">
+              {errors.name.message}
+            </p>
+          )}
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isPending || fieldValue === savedValue} className="cursor-pointer">
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Saving…
+                </>
+              ) : (
+                "Save changes"
+              )}
+            </Button>
+          </div>
+          <p className="text-muted-foreground text-xs">
+            Name must be between 2 and 100 characters.
+          </p>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
 function WorkspaceDetailPage() {
   const navigate = useNavigate();
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -40,28 +154,6 @@ function WorkspaceDetailPage() {
     queryFn: () => getWorkspace(workspaceId!),
     enabled: !!workspaceId,
   });
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<UpdateWorkspaceFormData>({
-    resolver: zodResolver(updateWorkspaceSchema),
-    defaultValues: { name: "" },
-  });
-
-  // Populate the form with workspace data once loaded
-  useEffect(() => {
-    if (workspace) {
-      reset({ name: workspace.name });
-    }
-  }, [workspace, reset]);
-
-  const onSubmit = (data: UpdateWorkspaceFormData) => {
-    // Next step: updateWorkspace API call will go here
-    console.log("Workspace name submitted:", data.name);
-  };
 
   if (isLoading) {
     return (
@@ -145,46 +237,12 @@ function WorkspaceDetailPage() {
           </div>
         </div>
 
-        {/* ── Workspace name section ── */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
-                <Pencil className="size-5 text-primary" />
-              </div>
-              <div>
-                <CardTitle>Workspace name</CardTitle>
-                <CardDescription>
-                  Change the name of this workspace
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-              <Label htmlFor="workspace-name">Name</Label>
-              <Input
-                id="workspace-name"
-                placeholder="Workspace name"
-                aria-invalid={!!errors.name}
-                {...register("name")}
-              />
-              {errors.name && (
-                <p className="text-[0.8rem] font-medium text-destructive">
-                  {errors.name.message}
-                </p>
-              )}
-              <div className="flex justify-end">
-                <Button type="submit" className="cursor-pointer">
-                  Save changes
-                </Button>
-              </div>
-              <p className="text-muted-foreground text-xs">
-                Name must be between 2 and 100 characters.
-              </p>
-            </form>
-          </CardContent>
-        </Card>
+        {/* ── Workspace name section (keyed to force remount on workspace switch) ── */}
+        <WorkspaceNameForm
+          key={workspaceId}
+          workspaceId={workspaceId!}
+          name={workspace.name}
+        />
 
         {/* ── Danger zone ── */}
         <Card className="mt-6 border-destructive/20">
@@ -194,9 +252,7 @@ function WorkspaceDetailPage() {
                 <Trash2 className="size-5 text-destructive" />
               </div>
               <div>
-                <CardTitle className="text-destructive">
-                  Danger zone
-                </CardTitle>
+                <CardTitle className="text-destructive">Danger zone</CardTitle>
                 <CardDescription>
                   Irreversible actions for this workspace
                 </CardDescription>
@@ -220,7 +276,6 @@ function WorkspaceDetailPage() {
             </div>
           </CardContent>
         </Card>
-
       </main>
     </div>
   );
