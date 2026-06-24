@@ -30,7 +30,7 @@ function renderNavbar() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <MemoryRouter>
-          <DashboardNavbar activeId={null} onWorkspaceChange={vi.fn()} />
+          <DashboardNavbar />
         </MemoryRouter>
       </ThemeProvider>
     </QueryClientProvider>,

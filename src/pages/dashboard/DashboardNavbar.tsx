@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { LogOut, MoreHorizontal, Settings } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -8,11 +8,7 @@ import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useTheme } from "@/features/theme/theme-context";
 import { getInitials } from "@/lib/utils";
 import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwitcher";
-
-interface DashboardNavbarProps {
-  activeId?: string | null;
-  onWorkspaceChange?: (id: string | null) => void;
-}
+import { useWorkspaceStore } from "@/store/workspace";
 
 /**
  * Dashboard top navigation bar.
@@ -21,14 +17,25 @@ interface DashboardNavbarProps {
  * and a logout button. Settings and avatar upload will be added
  * alongside the settings page.
  */
-export function DashboardNavbar({
-  activeId = null,
-  onWorkspaceChange = () => {},
-}: DashboardNavbarProps) {
+export function DashboardNavbar() {
+  const activeId = useWorkspaceStore((s) => s.activeId);
+  const setActiveId = useWorkspaceStore((s) => s.setActiveId);
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const logoutMutation = useLogout();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  /**
+   * Handle workspace selection. On the workspace detail page,
+   * switch to the selected workspace immediately via navigation.
+   */
+  const handleWorkspaceChange = (id: string | null) => {
+    setActiveId(id);
+    if (id && location.pathname.match(/^\/workspaces\/[^/]+$/)) {
+      navigate(`/workspaces/${id}`);
+    }
+  };
 
   const initials = user ? getInitials(user.name) : "";
 
@@ -70,7 +77,7 @@ export function DashboardNavbar({
 
       {/* Right */}
       <div className="flex items-center gap-1">
-        <WorkspaceSwitcher activeId={activeId} onWorkspaceChange={onWorkspaceChange} />
+        <WorkspaceSwitcher activeId={activeId} onWorkspaceChange={handleWorkspaceChange} />
 
         {/* Avatar — always visible */}
         {user && (
