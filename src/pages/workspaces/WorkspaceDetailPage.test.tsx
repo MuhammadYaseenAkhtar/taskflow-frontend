@@ -9,6 +9,7 @@ import {
   updateWorkspace,
   deleteWorkspace,
 } from "@/features/workspaces/api/workspace.api";
+import type { WorkspaceItem } from "@/features/workspaces/api/workspace.api";
 import { ApiError } from "@/lib/api-error";
 
 vi.mock("@/features/workspaces/api/workspace.api", () => ({
@@ -267,7 +268,7 @@ describe("WorkspaceDetailPage", () => {
     });
 
     it("shows a spinner while saving", async () => {
-      let resolvePromise!: (value: unknown) => void;
+      let resolvePromise!: (value: WorkspaceItem) => void;
       vi.mocked(updateWorkspace).mockImplementationOnce(
         () =>
           new Promise((resolve) => {
