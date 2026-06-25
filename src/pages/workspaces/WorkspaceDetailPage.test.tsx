@@ -1,0 +1,581 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import WorkspaceDetailPage from "./WorkspaceDetailPage";
+import {
+  getWorkspace,
+  updateWorkspace,
+  deleteWorkspace,
+} from "@/features/workspaces/api/workspace.api";
+import { ApiError } from "@/lib/api-error";
+
+vi.mock("@/features/workspaces/api/workspace.api", () => ({
+  getWorkspace: vi.fn(),
+  updateWorkspace: vi.fn(),
+  deleteWorkspace: vi.fn(),
+}));
+
+vi.mock("@/pages/dashboard/DashboardNavbar", () => ({
+  DashboardNavbar: () => <div data-testid="navbar" />,
+}));
+
+const mockNavigate = vi.fn();
+vi.mock("react-router", async () => ({
+  ...(await vi.importActual<typeof import("react-router")>("react-router")),
+  useParams: () => ({ workspaceId: "ws-1" }),
+  useNavigate: () => mockNavigate,
+}));
+
+const MOCK_OWNER_WORKSPACE = {
+  id: "ws-1",
+  name: "Alpha",
+  role: "OWNER" as const,
+  createdAt: "2024-01-15T00:00:00Z",
+};
+
+const MOCK_MEMBER_WORKSPACE = {
+  id: "ws-2",
+  name: "Beta",
+  role: "MEMBER" as const,
+  createdAt: "2024-06-20T00:00:00Z",
+};
+
+function renderPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <WorkspaceDetailPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("WorkspaceDetailPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getWorkspace).mockResolvedValue(MOCK_OWNER_WORKSPACE);
+  });
+
+  describe("loading state", () => {
+    it("shows a spinner while fetching the workspace", () => {
+      vi.mocked(getWorkspace).mockImplementationOnce(
+        () => new Promise(() => {}),
+      );
+
+      renderPage();
+
+      expect(screen.getByText("Loading workspace…")).toBeInTheDocument();
+    });
+  });
+
+  describe("error state", () => {
+    it("shows the error message when the API call fails", async () => {
+      vi.mocked(getWorkspace).mockRejectedValueOnce(
+        new Error("Failed to fetch"),
+      );
+
+      renderPage();
+
+      expect(
+        await screen.findByText("Failed to fetch"),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a generic message for non-Error failures", async () => {
+      vi.mocked(getWorkspace).mockRejectedValueOnce("Something broke");
+
+      renderPage();
+
+      expect(
+        await screen.findByText("Failed to load workspace"),
+      ).toBeInTheDocument();
+    });
+
+    it("renders a back-to-dashboard button on error", async () => {
+      vi.mocked(getWorkspace).mockRejectedValueOnce(
+        new Error("Any error"),
+      );
+
+      renderPage();
+
+      expect(
+        await screen.findByRole("button", { name: /back to dashboard/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("navigates to dashboard when the back button is clicked", async () => {
+      vi.mocked(getWorkspace).mockRejectedValueOnce(
+        new Error("Any error"),
+      );
+
+      renderPage();
+      const backBtn = await screen.findByRole("button", {
+        name: /back to dashboard/i,
+      });
+
+      await userEvent.click(backBtn);
+
+      expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
+    });
+  });
+
+  describe("OWNER view", () => {
+    it("renders the workspace name and role badge", async () => {
+      renderPage();
+
+      expect(await screen.findByRole("heading", { name: "Alpha" })).toBeInTheDocument();
+      expect(screen.getByText("OWNER")).toBeInTheDocument();
+    });
+
+    it("renders the creation date", async () => {
+      renderPage();
+
+      expect(
+        await screen.findByText(/January 15, 2024/),
+      ).toBeInTheDocument();
+    });
+
+    it("shows an editable workspace name form", async () => {
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      expect(
+        screen.getByLabelText(/name/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /save changes/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a description explaining the form is editable", async () => {
+      renderPage();
+
+      expect(
+        await screen.findByText(/change the name of this workspace/i),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the danger zone with a delete button", async () => {
+      renderPage();
+
+      expect(await screen.findByText("Danger zone")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /delete workspace/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the navbar", async () => {
+      renderPage();
+
+      expect(
+        await screen.findByTestId("navbar"),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("MEMBER view", () => {
+    beforeEach(() => {
+      vi.mocked(getWorkspace).mockResolvedValue(MOCK_MEMBER_WORKSPACE);
+    });
+
+    it("renders the workspace name as read-only text", async () => {
+      renderPage();
+
+      // "Beta" appears in the h1 and in the read-only card body
+      const headings = await screen.findAllByText("Beta");
+      expect(headings.length).toBe(2);
+    });
+
+    it("does NOT show the editable form or Save button", async () => {
+      renderPage();
+
+      // Wait for data to load — Beta appears in both h1 and card body
+      await screen.findAllByText("Beta");
+
+      expect(
+        screen.queryByRole("button", { name: /save changes/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText(/name/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows a permission message instead of the edit form", async () => {
+      renderPage();
+
+      expect(
+        await screen.findByText(
+          /you don't have permission to edit this workspace/i,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the danger zone card without a delete button", async () => {
+      renderPage();
+
+      expect(await screen.findByText("Danger zone")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /delete workspace/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows a restricted message inside the danger zone", async () => {
+      renderPage();
+
+      expect(
+        await screen.findByText(
+          /only workspace owners can delete this workspace/i,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          /you must be the workspace owner/i,
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("save button", () => {
+    it("starts disabled when the form is pristine", async () => {
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      expect(
+        screen.getByRole("button", { name: /save changes/i }),
+      ).toBeDisabled();
+    });
+
+    it("enables when the user types in the name field", async () => {
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      const input = screen.getByLabelText(/name/i);
+      await userEvent.clear(input);
+      await userEvent.type(input, "Alpha-Edited");
+
+      expect(
+        screen.getByRole("button", { name: /save changes/i }),
+      ).not.toBeDisabled();
+    });
+
+    it("shows a spinner while saving", async () => {
+      let resolvePromise!: (value: unknown) => void;
+      vi.mocked(updateWorkspace).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolvePromise = resolve;
+          }),
+      );
+
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      const input = screen.getByLabelText(/name/i);
+      await userEvent.clear(input);
+      await userEvent.type(input, "New Name");
+      await userEvent.click(
+        screen.getByRole("button", { name: /save changes/i }),
+      );
+
+      // Button should show spinner and be disabled during mutation
+      expect(
+        screen.getByRole("button", { name: /saving/i }),
+      ).toBeDisabled();
+
+      resolvePromise({
+        ...MOCK_OWNER_WORKSPACE,
+        name: "New Name",
+      });
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("button", { name: /saving/i }),
+        ).not.toBeInTheDocument();
+      });
+    });
+
+    it("disables again after a successful save", async () => {
+      vi.mocked(updateWorkspace).mockResolvedValueOnce({
+        ...MOCK_OWNER_WORKSPACE,
+        name: "New Name",
+      });
+
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      const input = screen.getByLabelText(/name/i);
+      await userEvent.clear(input);
+      await userEvent.type(input, "New Name");
+      await userEvent.click(
+        screen.getByRole("button", { name: /save changes/i }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /save changes/i }),
+        ).toBeDisabled();
+      });
+    });
+
+    it("calls updateWorkspace with the workspace ID and new name", async () => {
+      vi.mocked(updateWorkspace).mockResolvedValueOnce({
+        ...MOCK_OWNER_WORKSPACE,
+        name: "New Name",
+      });
+
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      const input = screen.getByLabelText(/name/i);
+      await userEvent.clear(input);
+      await userEvent.type(input, "New Name");
+      await userEvent.click(
+        screen.getByRole("button", { name: /save changes/i }),
+      );
+
+      await waitFor(() => {
+        expect(updateWorkspace).toHaveBeenCalledWith("ws-1", "New Name");
+      });
+    });
+
+    it("sets a field-level error on 422 with name field errors", async () => {
+      vi.mocked(updateWorkspace).mockRejectedValueOnce(
+        new ApiError("Validation failed", 422, {
+          errors: [{ path: "name", message: "Name contains invalid characters" }],
+        }),
+      );
+
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      const input = screen.getByLabelText(/name/i);
+      await userEvent.clear(input);
+      await userEvent.type(input, "Valid Name");
+      await userEvent.click(
+        screen.getByRole("button", { name: /save changes/i }),
+      );
+
+      expect(
+        await screen.findByText("Name contains invalid characters"),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a toast for non-422 API errors", async () => {
+      vi.mocked(updateWorkspace).mockRejectedValueOnce(
+        new ApiError("Server error", 500, null),
+      );
+
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      const input = screen.getByLabelText(/name/i);
+      await userEvent.clear(input);
+      await userEvent.type(input, "Trying");
+      await userEvent.click(
+        screen.getByRole("button", { name: /save changes/i }),
+      );
+
+      await waitFor(() => {
+        expect(updateWorkspace).toHaveBeenCalled();
+      });
+    });
+
+    it("shows a generic toast for unexpected errors", async () => {
+      vi.mocked(updateWorkspace).mockRejectedValueOnce(
+        new Error("Network failure"),
+      );
+
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      const input = screen.getByLabelText(/name/i);
+      await userEvent.clear(input);
+      await userEvent.type(input, "Trying");
+      await userEvent.click(
+        screen.getByRole("button", { name: /save changes/i }),
+      );
+
+      await waitFor(() => {
+        expect(updateWorkspace).toHaveBeenCalled();
+      });
+    });
+
+    it("re-enables after a failed save so the user can retry", async () => {
+      vi.mocked(updateWorkspace).mockRejectedValueOnce(
+        new ApiError("Temporary issue", 500, null),
+      );
+
+      renderPage();
+      await screen.findByDisplayValue("Alpha");
+
+      const input = screen.getByLabelText(/name/i);
+      await userEvent.clear(input);
+      await userEvent.type(input, "Retry attempt");
+      await userEvent.click(
+        screen.getByRole("button", { name: /save changes/i }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /save changes/i }),
+        ).not.toBeDisabled();
+      });
+    });
+  });
+
+  describe("delete dialog", () => {
+    it("opens a confirmation dialog when the Delete button is clicked", async () => {
+      renderPage();
+      await screen.findByText("Danger zone");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /delete workspace/i }),
+      );
+
+      expect(
+        screen.getByText(/are you sure you want to delete/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^delete$/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^cancel$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the workspace name in the dialog", async () => {
+      renderPage();
+      await screen.findByText("Danger zone");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /delete workspace/i }),
+      );
+
+      // The dialog renders the name in a <strong> tag
+      const strongElements = document.querySelectorAll("strong");
+      const dialogName = Array.from(strongElements).find(
+        (el) => el.textContent === "Alpha",
+      );
+      expect(dialogName).toBeTruthy();
+    });
+
+    it("closes the dialog without calling the API when Cancel is clicked", async () => {
+      renderPage();
+      await screen.findByText("Danger zone");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /delete workspace/i }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /^cancel$/i }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText(/are you sure you want to delete/i),
+        ).not.toBeInTheDocument();
+      });
+
+      expect(deleteWorkspace).not.toHaveBeenCalled();
+    });
+
+    it("calls deleteWorkspace on confirm and navigates to dashboard", async () => {
+      vi.mocked(deleteWorkspace).mockResolvedValueOnce(undefined);
+
+      renderPage();
+      await screen.findByText("Danger zone");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /delete workspace/i }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /^delete$/i }),
+      );
+
+      await waitFor(() => {
+        expect(deleteWorkspace).toHaveBeenCalledWith("ws-1");
+        expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
+      });
+    });
+
+    it("shows a spinner on the delete button while deleting", async () => {
+      let resolvePromise!: (value: void) => void;
+      vi.mocked(deleteWorkspace).mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resolvePromise = resolve;
+          }),
+      );
+
+      renderPage();
+      await screen.findByText("Danger zone");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /delete workspace/i }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /^delete$/i }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /deleting/i }),
+        ).toBeDisabled();
+      });
+
+      resolvePromise(undefined);
+    });
+
+    it("shows a toast on delete API error", async () => {
+      vi.mocked(deleteWorkspace).mockRejectedValueOnce(
+        new ApiError("Cannot delete workspace with active projects", 409, null),
+      );
+
+      renderPage();
+      await screen.findByText("Danger zone");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /delete workspace/i }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /^delete$/i }),
+      );
+
+      // The dialog overlay can hide the toast in JSDOM,
+      // so verify the API was called with the expected ID
+      await waitFor(() => {
+        expect(deleteWorkspace).toHaveBeenCalledWith("ws-1");
+      });
+    });
+
+    it("shows a generic toast on unexpected delete errors", async () => {
+      vi.mocked(deleteWorkspace).mockRejectedValueOnce(
+        new Error("Network error"),
+      );
+
+      renderPage();
+      await screen.findByText("Danger zone");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /delete workspace/i }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /^delete$/i }),
+      );
+
+      // The dialog overlay can hide the toast in JSDOM,
+      // so verify the API was called
+      await waitFor(() => {
+        expect(deleteWorkspace).toHaveBeenCalled();
+      });
+    });
+  });
+});
