@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Building2, Loader2, Pencil, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +6,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   Card,
   CardContent,
@@ -16,8 +27,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api-error";
+import { useWorkspaceStore } from "@/store/workspace";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import {
+  deleteWorkspace,
   getWorkspace,
   updateWorkspace,
 } from "@/features/workspaces/api/workspace.api";
@@ -39,15 +52,12 @@ function WorkspaceNameForm({
   workspaceId: string;
   name: string;
 }) {
-  const [fieldValue, setFieldValue] = useState(name);
-  const [savedValue, setSavedValue] = useState(name);
+  const [dirtySinceSave, setDirtySinceSave] = useState(false);
 
   const {
     register,
     handleSubmit,
-    reset,
     setError,
-    getValues,
     formState: { errors },
   } = useForm<UpdateWorkspaceFormData>({
     resolver: zodResolver(updateWorkspaceSchema),
@@ -60,8 +70,7 @@ function WorkspaceNameForm({
     mutationFn: (newName: string) => updateWorkspace(workspaceId, newName),
     onSuccess: () => {
       toast.success("Workspace name updated!");
-      setSavedValue(getValues("name"));
-      reset(getValues());
+      setDirtySinceSave(false);
       queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId] });
       queryClient.invalidateQueries({ queryKey: ["workspaces"] });
     },
@@ -111,7 +120,7 @@ function WorkspaceNameForm({
             placeholder="Workspace name"
             aria-invalid={!!errors.name}
             {...register("name", {
-              onChange: (e) => setFieldValue(e.target.value),
+              onChange: () => setDirtySinceSave(true),
             })}
           />
           {errors.name && (
@@ -120,7 +129,7 @@ function WorkspaceNameForm({
             </p>
           )}
           <div className="flex justify-end">
-            <Button type="submit" disabled={isPending || fieldValue === savedValue} className="cursor-pointer">
+            <Button type="submit" disabled={isPending || !dirtySinceSave} className="cursor-pointer">
               {isPending ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
@@ -140,9 +149,121 @@ function WorkspaceNameForm({
   );
 }
 
+/**
+ * Delete workspace confirmation dialog.
+ *
+ * Opens an AlertDialog when the user clicks the delete button.
+ * On confirm, calls the delete API, navigates to the dashboard,
+ * clears the active workspace, and shows feedback.
+ */
+function DeleteWorkspaceDialog({
+  workspaceId,
+  workspaceName,
+}: {
+  workspaceId: string;
+  workspaceName: string;
+}) {
+  const navigate = useNavigate();
+  const setActiveId = useWorkspaceStore((s) => s.setActiveId);
+  const queryClient = useQueryClient();
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: () => deleteWorkspace(workspaceId),
+    onSuccess: () => {
+      toast.success("Workspace deleted successfully!");
+      setActiveId(null);
+      queryClient.invalidateQueries({ queryKey: ["workspaces"] });
+      navigate("/dashboard");
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        toast.error(err.message);
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  return (
+    <Card className="mt-6 border-destructive/20">
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10">
+            <Trash2 className="size-5 text-destructive" />
+          </div>
+          <div>
+            <CardTitle className="text-destructive">Danger zone</CardTitle>
+            <CardDescription>
+              Irreversible actions for this workspace
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <p className="text-muted-foreground mb-4 text-sm leading-relaxed">
+          Deleting this workspace will permanently remove all projects,
+          tasks, and data. Only workspace owners can delete a workspace.
+        </p>
+        <div className="flex justify-end">
+          <AlertDialog>
+            <AlertDialogTrigger
+              render={
+                <Button
+                  variant="destructive"
+                  className="cursor-pointer"
+                >
+                  <Trash2 className="mr-2 size-4" />
+                  Delete workspace
+                </Button>
+              }
+            />
+            <AlertDialogContent size="sm">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete workspace</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete <strong>{workspaceName}</strong>?
+                  This action cannot be undone and will permanently remove
+                  all associated projects, tasks, and data.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  disabled={isPending}
+                  onClick={() => mutate()}
+                  className="cursor-pointer"
+                >
+                  {isPending ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      Deleting…
+                    </>
+                  ) : (
+                    "Delete"
+                  )}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function WorkspaceDetailPage() {
   const navigate = useNavigate();
   const { workspaceId } = useParams<{ workspaceId: string }>();
+  const setActiveId = useWorkspaceStore((s) => s.setActiveId);
+
+  // Sync the URL workspace ID to the Zustand store so the navbar
+  // dropdown shows the correct workspace on page refresh.
+  useEffect(() => {
+    if (workspaceId) {
+      setActiveId(workspaceId);
+    }
+  }, [workspaceId, setActiveId]);
 
   const {
     data: workspace,
@@ -245,37 +366,10 @@ function WorkspaceDetailPage() {
         />
 
         {/* ── Danger zone ── */}
-        <Card className="mt-6 border-destructive/20">
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10">
-                <Trash2 className="size-5 text-destructive" />
-              </div>
-              <div>
-                <CardTitle className="text-destructive">Danger zone</CardTitle>
-                <CardDescription>
-                  Irreversible actions for this workspace
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4 text-sm leading-relaxed">
-              Deleting this workspace will permanently remove all projects,
-              tasks, and data. Only workspace owners can delete a workspace.
-            </p>
-            <div className="flex justify-end">
-              <Button
-                variant="destructive"
-                disabled
-                className="cursor-not-allowed opacity-50"
-              >
-                <Trash2 className="mr-2 size-4" />
-                Delete workspace
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <DeleteWorkspaceDialog
+          workspaceId={workspaceId!}
+          workspaceName={workspace.name}
+        />
       </main>
     </div>
   );

@@ -84,3 +84,14 @@ export async function updateWorkspace(
   );
   return data.data;
 }
+
+/**
+ * Delete a workspace.
+ *
+ * Calls DELETE /workspaces/{id}.
+ * Requires OWNER role on the backend.
+ * Irreversible — permanently removes all projects, tasks, and data.
+ */
+export async function deleteWorkspace(id: string): Promise<void> {
+  await api.delete(`/workspaces/${id}`);
+}

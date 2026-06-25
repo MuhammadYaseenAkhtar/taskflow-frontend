@@ -92,7 +92,7 @@ export function CreateWorkspaceDialog() {
       </Button>
 
       <AlertDialog open={open} onOpenChange={handleOpenChange}>
-        <AlertDialogContent>
+        <AlertDialogContent size="sm">
           <AlertDialogHeader>
             <AlertDialogTitle>Create workspace</AlertDialogTitle>
             <AlertDialogDescription>
