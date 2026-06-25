@@ -48,9 +48,11 @@ import {
 function WorkspaceNameForm({
   workspaceId,
   name,
+  isOwner,
 }: {
   workspaceId: string;
   name: string;
+  isOwner: boolean;
 }) {
   const [dirtySinceSave, setDirtySinceSave] = useState(false);
 
@@ -108,42 +110,52 @@ function WorkspaceNameForm({
           </div>
           <div>
             <CardTitle>Workspace name</CardTitle>
-            <CardDescription>Change the name of this workspace</CardDescription>
+            <CardDescription>
+              {isOwner
+                ? "Change the name of this workspace"
+                : "You don't have permission to edit this workspace"}
+            </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-          <Label htmlFor="workspace-name">Name</Label>
-          <Input
-            id="workspace-name"
-            placeholder="Workspace name"
-            aria-invalid={!!errors.name}
-            {...register("name", {
-              onChange: () => setDirtySinceSave(true),
-            })}
-          />
-          {errors.name && (
-            <p className="text-[0.8rem] font-medium text-destructive">
-              {errors.name.message}
+        {isOwner ? (
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+            <Label htmlFor="workspace-name">Name</Label>
+            <Input
+              id="workspace-name"
+              placeholder="Workspace name"
+              aria-invalid={!!errors.name}
+              {...register("name", {
+                onChange: () => setDirtySinceSave(true),
+              })}
+            />
+            {errors.name && (
+              <p className="text-[0.8rem] font-medium text-destructive">
+                {errors.name.message}
+              </p>
+            )}
+            <div className="flex justify-end">
+              <Button type="submit" disabled={isPending || !dirtySinceSave} className="cursor-pointer">
+                {isPending ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    Saving…
+                  </>
+                ) : (
+                  "Save changes"
+                )}
+              </Button>
+            </div>
+            <p className="text-muted-foreground text-xs">
+              Name must be between 2 and 100 characters.
             </p>
-          )}
-          <div className="flex justify-end">
-            <Button type="submit" disabled={isPending || !dirtySinceSave} className="cursor-pointer">
-              {isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Saving…
-                </>
-              ) : (
-                "Save changes"
-              )}
-            </Button>
+          </form>
+        ) : (
+          <div className="text-sm">
+            <p className="font-medium">{name}</p>
           </div>
-          <p className="text-muted-foreground text-xs">
-            Name must be between 2 and 100 characters.
-          </p>
-        </form>
+        )}
       </CardContent>
     </Card>
   );
@@ -159,9 +171,11 @@ function WorkspaceNameForm({
 function DeleteWorkspaceDialog({
   workspaceId,
   workspaceName,
+  isOwner,
 }: {
   workspaceId: string;
   workspaceName: string;
+  isOwner: boolean;
 }) {
   const navigate = useNavigate();
   const setActiveId = useWorkspaceStore((s) => s.setActiveId);
@@ -194,59 +208,69 @@ function DeleteWorkspaceDialog({
           <div>
             <CardTitle className="text-destructive">Danger zone</CardTitle>
             <CardDescription>
-              Irreversible actions for this workspace
+              {isOwner
+                ? "Irreversible actions for this workspace"
+                : "Only workspace owners can delete this workspace"}
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <p className="text-muted-foreground mb-4 text-sm leading-relaxed">
-          Deleting this workspace will permanently remove all projects,
-          tasks, and data. Only workspace owners can delete a workspace.
-        </p>
-        <div className="flex justify-end">
-          <AlertDialog>
-            <AlertDialogTrigger
-              render={
-                <Button
-                  variant="destructive"
-                  className="cursor-pointer"
-                >
-                  <Trash2 className="mr-2 size-4" />
-                  Delete workspace
-                </Button>
-              }
-            />
-            <AlertDialogContent size="sm">
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete workspace</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Are you sure you want to delete <strong>{workspaceName}</strong>?
-                  This action cannot be undone and will permanently remove
-                  all associated projects, tasks, and data.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  variant="destructive"
-                  disabled={isPending}
-                  onClick={() => mutate()}
-                  className="cursor-pointer"
-                >
-                  {isPending ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" />
-                      Deleting…
-                    </>
-                  ) : (
-                    "Delete"
-                  )}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
+        {isOwner ? (
+          <>
+            <p className="text-muted-foreground mb-4 text-sm leading-relaxed">
+              Deleting this workspace will permanently remove all projects,
+              tasks, and data. Only workspace owners can delete a workspace.
+            </p>
+            <div className="flex justify-end">
+              <AlertDialog>
+                <AlertDialogTrigger
+                  render={
+                    <Button
+                      variant="destructive"
+                      className="cursor-pointer"
+                    >
+                      <Trash2 className="mr-2 size-4" />
+                      Delete workspace
+                    </Button>
+                  }
+                />
+                <AlertDialogContent size="sm">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete workspace</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to delete <strong>{workspaceName}</strong>?
+                      This action cannot be undone and will permanently remove
+                      all associated projects, tasks, and data.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      variant="destructive"
+                      disabled={isPending}
+                      onClick={() => mutate()}
+                      className="cursor-pointer"
+                    >
+                      {isPending ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" />
+                          Deleting…
+                        </>
+                      ) : (
+                        "Delete"
+                      )}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </>
+        ) : (
+          <p className="text-muted-foreground text-sm">
+            You must be the workspace owner to perform destructive actions.
+          </p>
+        )}
       </CardContent>
     </Card>
   );
@@ -363,12 +387,14 @@ function WorkspaceDetailPage() {
           key={workspaceId}
           workspaceId={workspaceId!}
           name={workspace.name}
+          isOwner={workspace.role === "OWNER"}
         />
 
         {/* ── Danger zone ── */}
         <DeleteWorkspaceDialog
           workspaceId={workspaceId!}
           workspaceName={workspace.name}
+          isOwner={workspace.role === "OWNER"}
         />
       </main>
     </div>
