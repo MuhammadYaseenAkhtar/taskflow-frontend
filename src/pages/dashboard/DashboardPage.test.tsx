@@ -88,7 +88,8 @@ describe("DashboardPage", () => {
 
     renderPage();
     expect(screen.getByText("TaskFlow")).toBeInTheDocument();
-    expect(screen.getByText("Welcome, Jane Doe")).toBeInTheDocument();
+    expect(screen.getByText("Welcome back, Jane Doe")).toBeInTheDocument();
+    expect(screen.getByText("jane@example.com")).toBeInTheDocument();
     expect(
       screen.getByText("Select or create a workspace to get started."),
     ).toBeInTheDocument();
@@ -103,6 +104,11 @@ describe("DashboardPage", () => {
     });
 
     renderPage();
-    expect(screen.getByText("Welcome")).toBeInTheDocument();
+    expect(screen.getByText("TaskFlow")).toBeInTheDocument();
+    expect(
+      screen.getByText("Select or create a workspace to get started."),
+    ).toBeInTheDocument();
+    // No user-specific greeting when user is null
+    expect(screen.queryByText(/Welcome/)).not.toBeInTheDocument();
   });
 });
