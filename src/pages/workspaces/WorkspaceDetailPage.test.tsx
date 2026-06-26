@@ -11,6 +11,7 @@ import {
 } from "@/features/workspaces/api/workspace.api";
 import type { WorkspaceItem } from "@/features/workspaces/api/workspace.api";
 import { ApiError } from "@/lib/api-error";
+import { useWorkspaceDashboard } from "@/features/dashboard/hooks/useWorkspaceDashboard";
 
 vi.mock("@/features/workspaces/api/workspace.api", () => ({
   getWorkspace: vi.fn(),
@@ -29,6 +30,10 @@ vi.mock("react-router", async () => ({
   useNavigate: () => mockNavigate,
 }));
 
+vi.mock("@/features/dashboard/hooks/useWorkspaceDashboard", () => ({
+  useWorkspaceDashboard: vi.fn(),
+}));
+
 const MOCK_OWNER_WORKSPACE = {
   id: "ws-1",
   name: "Alpha",
@@ -41,6 +46,42 @@ const MOCK_MEMBER_WORKSPACE = {
   name: "Beta",
   role: "MEMBER" as const,
   createdAt: "2024-06-20T00:00:00Z",
+};
+
+const MOCK_DASHBOARD_DATA = {
+  summary: {
+    totalProjects: 5,
+    totalMembers: 3,
+    overdueTasks: 2,
+    taskCounts: { TODO: 8, IN_PROGRESS: 3, DONE: 10, CANCELLED: 1 },
+  },
+  recentTasks: [
+    {
+      id: "task-1",
+      projectId: "proj-1",
+      projectName: "Web App",
+      title: "Implement login flow",
+      status: "IN_PROGRESS",
+      priority: "HIGH",
+      assigneeId: "user-1",
+      dueDate: "2025-02-15T00:00:00Z",
+      createdAt: "2025-01-20T00:00:00Z",
+      updatedAt: "2025-01-25T00:00:00Z",
+    },
+    {
+      id: "task-2",
+      projectId: "proj-2",
+      projectName: "API",
+      title: "Fix CORS headers",
+      status: "DONE",
+      priority: "URGENT",
+      assigneeId: null,
+      dueDate: null,
+      createdAt: "2025-01-18T00:00:00Z",
+      updatedAt: "2025-01-22T00:00:00Z",
+    },
+  ],
+  pagination: { page: 1, limit: 20, totalItems: 2, totalPages: 1 },
 };
 
 function renderPage() {
@@ -63,6 +104,11 @@ describe("WorkspaceDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getWorkspace).mockResolvedValue(MOCK_OWNER_WORKSPACE);
+    vi.mocked(useWorkspaceDashboard).mockReturnValue({
+      data: MOCK_DASHBOARD_DATA,
+      isLoading: false,
+      error: null,
+    });
   });
 
   describe("loading state", () => {
@@ -577,6 +623,101 @@ describe("WorkspaceDetailPage", () => {
       await waitFor(() => {
         expect(deleteWorkspace).toHaveBeenCalled();
       });
+    });
+  });
+
+  describe("dashboard loading skeleton", () => {
+    it("shows skeleton blocks while dashboard data is loading", async () => {
+      vi.mocked(useWorkspaceDashboard).mockReturnValue({
+        data: undefined,
+        isLoading: true,
+        error: null,
+      });
+
+      renderPage();
+
+      // Wait for workspace data to resolve
+      await screen.findByRole("heading", { name: "Alpha" });
+
+      // Stat labels should not be rendered (skeleton replaces them)
+      expect(screen.queryByText("5")).not.toBeInTheDocument();
+      expect(screen.queryByText("Projects")).not.toBeInTheDocument();
+
+      // Task empty state should not be rendered during loading
+      expect(
+        screen.queryByText("No tasks yet"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("summary stats", () => {
+    it("renders stat cards with real values from the dashboard", async () => {
+      renderPage();
+
+      await screen.findByRole("heading", { name: "Alpha" });
+
+      expect(screen.getByText("5")).toBeInTheDocument();
+      expect(screen.getByText("Projects")).toBeInTheDocument();
+      expect(screen.getByText("3")).toBeInTheDocument();
+      expect(screen.getByText("Members")).toBeInTheDocument();
+      expect(screen.getByText("22")).toBeInTheDocument();
+      expect(screen.getByText("Total tasks")).toBeInTheDocument();
+      expect(screen.getByText("2")).toBeInTheDocument();
+      expect(screen.getByText("Overdue")).toBeInTheDocument();
+    });
+
+    it("shows em dash when dashboard data is null", async () => {
+      vi.mocked(useWorkspaceDashboard).mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        error: null,
+      });
+
+      renderPage();
+
+      await screen.findByRole("heading", { name: "Alpha" });
+
+      // All stat values fall back to em dash
+      const dashes = screen.getAllByText("—");
+      expect(dashes.length).toBe(4);
+    });
+  });
+
+  describe("recent tasks", () => {
+    it("renders task rows when tasks exist", async () => {
+      renderPage();
+
+      await screen.findByRole("heading", { name: "Alpha" });
+
+      expect(screen.getByText("Implement login flow")).toBeInTheDocument();
+      expect(screen.getByText("Web App")).toBeInTheDocument();
+      expect(screen.getByText("API")).toBeInTheDocument();
+      expect(screen.getByText("Fix CORS headers")).toBeInTheDocument();
+
+      // Status badges render
+      expect(screen.getByText("IN PROGRESS")).toBeInTheDocument();
+      expect(screen.getByText("DONE")).toBeInTheDocument();
+
+      // Priority labels render
+      expect(screen.getByText("High")).toBeInTheDocument();
+      expect(screen.getByText("Urgent")).toBeInTheDocument();
+    });
+
+    it("shows empty state when there are no recent tasks", async () => {
+      vi.mocked(useWorkspaceDashboard).mockReturnValue({
+        data: {
+          ...MOCK_DASHBOARD_DATA,
+          recentTasks: [],
+        },
+        isLoading: false,
+        error: null,
+      });
+
+      renderPage();
+
+      await screen.findByRole("heading", { name: "Alpha" });
+
+      expect(screen.getByText("No tasks yet")).toBeInTheDocument();
     });
   });
 });

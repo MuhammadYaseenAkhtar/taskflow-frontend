@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Building2, Loader2, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Layers, Loader2, Pencil, Trash2, Users } from "lucide-react";
+import type { DashboardTaskItem } from "@/features/dashboard/api/dashboard.api";
+import { StatCard } from "@/features/dashboard/components/StatCard";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api-error";
 import { useWorkspaceStore } from "@/store/workspace";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
+import { useWorkspaceDashboard } from "@/features/dashboard/hooks/useWorkspaceDashboard";
 import {
   deleteWorkspace,
   getWorkspace,
@@ -38,6 +41,55 @@ import {
   updateWorkspaceSchema,
   type UpdateWorkspaceFormData,
 } from "@/features/workspaces/schemas/workspace.schemas";
+
+const STATUS_STYLES: Record<string, string> = {
+  TODO: "bg-muted text-muted-foreground",
+  IN_PROGRESS:
+    "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+  DONE: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+  CANCELLED: "bg-muted text-muted-foreground line-through",
+};
+
+const PRIORITY_STYLES: Record<string, string> = {
+  URGENT: "text-destructive font-semibold",
+  HIGH: "text-orange-500 dark:text-orange-400 font-medium",
+  MEDIUM: "text-foreground",
+  LOW: "text-muted-foreground",
+};
+
+function TaskRow({ task }: { task: DashboardTaskItem }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10 transition-shadow duration-200 hover:ring-foreground/20 sm:px-5">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{task.title}</p>
+        <p className="text-muted-foreground mt-0.5 text-xs">
+          {task.projectName}
+        </p>
+      </div>
+
+      <div className="ml-4 flex shrink-0 items-center gap-2">
+        {task.dueDate && (
+          <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
+            <Calendar className="size-3" />
+            {new Date(task.dueDate).toLocaleDateString()}
+          </span>
+        )}
+
+        <span
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[task.status] ?? "bg-muted text-muted-foreground"}`}
+        >
+          {task.status.replace("_", " ")}
+        </span>
+
+        <span
+          className={`inline-flex items-center gap-1 text-xs ${PRIORITY_STYLES[task.priority] ?? "text-muted-foreground"}`}
+        >
+          {task.priority.charAt(0) + task.priority.slice(1).toLowerCase()}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Writable workspace name card extracted as a separate component
@@ -300,6 +352,9 @@ function WorkspaceDetailPage() {
     enabled: !!workspaceId,
   });
 
+  const { data: dashboard, isLoading: isDashboardLoading } =
+    useWorkspaceDashboard(workspaceId);
+
   if (isLoading) {
     return (
       <div className="flex min-h-svh flex-col">
@@ -346,11 +401,15 @@ function WorkspaceDetailPage() {
     { month: "long", day: "numeric", year: "numeric" },
   );
 
+  const totalTasks = dashboard?.summary
+    ? Object.values(dashboard.summary.taskCounts).reduce((sum, c) => sum + c, 0)
+    : null;
+
   return (
     <div className="flex min-h-svh flex-col">
       <DashboardNavbar />
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-10">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-6 sm:py-10 lg:max-w-4xl">
         {/* ── Back link ── */}
         <button
           onClick={() => navigate("/dashboard")}
@@ -363,14 +422,14 @@ function WorkspaceDetailPage() {
         {/* ── Workspace header ── */}
         <div className="mb-8 flex items-start justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
+            <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 shrink-0">
               <Building2 className="size-6 text-primary" />
             </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                 {workspace.name}
               </h1>
-              <div className="mt-1 flex items-center gap-2">
+              <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                   {workspace.role}
                 </span>
@@ -382,20 +441,99 @@ function WorkspaceDetailPage() {
           </div>
         </div>
 
-        {/* ── Workspace name section (keyed to force remount on workspace switch) ── */}
-        <WorkspaceNameForm
-          key={workspaceId}
-          workspaceId={workspaceId!}
-          name={workspace.name}
-          isOwner={workspace.role === "OWNER"}
-        />
+        {/* ── Summary stats ── */}
+        <div className="mb-10 w-full">
+          <div className="rounded-xl bg-muted/30 p-4 ring-1 ring-foreground/5 sm:p-5">
+            {isDashboardLoading ? (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="h-20 animate-pulse rounded-xl bg-muted" />
+                <div className="h-20 animate-pulse rounded-xl bg-muted" />
+                <div className="h-20 animate-pulse rounded-xl bg-muted" />
+                <div className="h-20 animate-pulse rounded-xl bg-muted" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatCard
+                  icon={<Layers className="size-5" />}
+                  value={dashboard?.summary.totalProjects ?? "—"}
+                  label="Projects"
+                />
+                <StatCard
+                  icon={<Users className="size-5" />}
+                  value={dashboard?.summary.totalMembers ?? "—"}
+                  label="Members"
+                />
+                <StatCard
+                  icon={<FolderOpen className="size-5" />}
+                  value={totalTasks ?? "—"}
+                  label="Total tasks"
+                />
+                <StatCard
+                  icon={<AlertTriangle className="size-5" />}
+                  value={dashboard?.summary.overdueTasks ?? "—"}
+                  label="Overdue"
+                />
+              </div>
+            )}
+          </div>
+        </div>
 
-        {/* ── Danger zone ── */}
-        <DeleteWorkspaceDialog
-          workspaceId={workspaceId!}
-          workspaceName={workspace.name}
-          isOwner={workspace.role === "OWNER"}
-        />
+        {/* ── Recent tasks ── */}
+        <div className="mb-10 w-full">
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+            <FolderOpen className="size-4 text-muted-foreground" />
+            Recent tasks
+          </h2>
+
+          {isDashboardLoading ? (
+            <div className="space-y-3">
+              <div className="h-14 animate-pulse rounded-xl bg-muted" />
+              <div className="h-14 animate-pulse rounded-xl bg-muted" />
+              <div className="h-14 animate-pulse rounded-xl bg-muted" />
+            </div>
+          ) : dashboard?.recentTasks && dashboard.recentTasks.length > 0 ? (
+            <div className="space-y-2">
+              {dashboard.recentTasks.map((task: DashboardTaskItem) => (
+                <TaskRow key={task.id} task={task} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
+              <FolderOpen className="size-10 text-muted-foreground/50" />
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  No tasks yet
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Tasks will appear here once you start working in this workspace.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ── Settings ── */}
+        <div className="w-full">
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Pencil className="size-4 text-muted-foreground" />
+            Settings
+          </h2>
+
+          {/* ── Workspace name section ── */}
+          <WorkspaceNameForm
+            key={workspaceId}
+            workspaceId={workspaceId!}
+            name={workspace.name}
+            isOwner={workspace.role === "OWNER"}
+          />
+
+          {/* ── Danger zone ── */}
+          <DeleteWorkspaceDialog
+            workspaceId={workspaceId!}
+            workspaceName={workspace.name}
+            isOwner={workspace.role === "OWNER"}
+          />
+        </div>
       </main>
     </div>
   );
