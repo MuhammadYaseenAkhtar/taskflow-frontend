@@ -100,6 +100,12 @@ function renderPage() {
   );
 }
 
+/** Navigate to the Settings tab. */
+async function goToSettings() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /^settings$/i }));
+}
+
 describe("WorkspaceDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -179,7 +185,7 @@ describe("WorkspaceDetailPage", () => {
       renderPage();
 
       expect(await screen.findByRole("heading", { name: "Alpha" })).toBeInTheDocument();
-      expect(screen.getByText("OWNER")).toBeInTheDocument();
+      expect(screen.getAllByText("OWNER").length).toBeGreaterThanOrEqual(1);
     });
 
     it("renders the creation date", async () => {
@@ -192,6 +198,8 @@ describe("WorkspaceDetailPage", () => {
 
     it("shows an editable workspace name form", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       expect(
@@ -204,6 +212,9 @@ describe("WorkspaceDetailPage", () => {
 
     it("shows a description explaining the form is editable", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
 
       expect(
         await screen.findByText(/change the name of this workspace/i),
@@ -212,6 +223,9 @@ describe("WorkspaceDetailPage", () => {
 
     it("shows the danger zone with a delete button", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
 
       expect(await screen.findByText("Danger zone")).toBeInTheDocument();
       expect(
@@ -236,16 +250,15 @@ describe("WorkspaceDetailPage", () => {
     it("renders the workspace name as read-only text", async () => {
       renderPage();
 
-      // "Beta" appears in the h1 and in the read-only card body
-      const headings = await screen.findAllByText("Beta");
-      expect(headings.length).toBe(2);
+      // "Beta" appears only in the h1 (card body is in the Settings tab)
+      expect(await screen.findByRole("heading", { name: "Beta" })).toBeInTheDocument();
     });
 
     it("does NOT show the editable form or Save button", async () => {
       renderPage();
 
-      // Wait for data to load — Beta appears in both h1 and card body
-      await screen.findAllByText("Beta");
+      // Wait for data to load
+      await screen.findByRole("heading", { name: "Beta" });
 
       expect(
         screen.queryByRole("button", { name: /save changes/i }),
@@ -257,6 +270,8 @@ describe("WorkspaceDetailPage", () => {
 
     it("shows a permission message instead of the edit form", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Beta" });
+      await goToSettings();
 
       expect(
         await screen.findByText(
@@ -267,6 +282,8 @@ describe("WorkspaceDetailPage", () => {
 
     it("shows the danger zone card without a delete button", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Beta" });
+      await goToSettings();
 
       expect(await screen.findByText("Danger zone")).toBeInTheDocument();
       expect(
@@ -276,6 +293,8 @@ describe("WorkspaceDetailPage", () => {
 
     it("shows a restricted message inside the danger zone", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Beta" });
+      await goToSettings();
 
       expect(
         await screen.findByText(
@@ -293,6 +312,8 @@ describe("WorkspaceDetailPage", () => {
   describe("save button", () => {
     it("starts disabled when the form is pristine", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       expect(
@@ -302,6 +323,8 @@ describe("WorkspaceDetailPage", () => {
 
     it("enables when the user types in the name field", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       const input = screen.getByLabelText(/name/i);
@@ -323,6 +346,8 @@ describe("WorkspaceDetailPage", () => {
       );
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       const input = screen.getByLabelText(/name/i);
@@ -356,6 +381,8 @@ describe("WorkspaceDetailPage", () => {
       });
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       const input = screen.getByLabelText(/name/i);
@@ -379,6 +406,8 @@ describe("WorkspaceDetailPage", () => {
       });
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       const input = screen.getByLabelText(/name/i);
@@ -401,6 +430,8 @@ describe("WorkspaceDetailPage", () => {
       );
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       const input = screen.getByLabelText(/name/i);
@@ -421,6 +452,8 @@ describe("WorkspaceDetailPage", () => {
       );
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       const input = screen.getByLabelText(/name/i);
@@ -441,6 +474,8 @@ describe("WorkspaceDetailPage", () => {
       );
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       const input = screen.getByLabelText(/name/i);
@@ -461,6 +496,8 @@ describe("WorkspaceDetailPage", () => {
       );
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
       await screen.findByDisplayValue("Alpha");
 
       const input = screen.getByLabelText(/name/i);
@@ -481,6 +518,9 @@ describe("WorkspaceDetailPage", () => {
   describe("delete dialog", () => {
     it("opens a confirmation dialog when the Delete button is clicked", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
       await screen.findByText("Danger zone");
 
       await userEvent.click(
@@ -500,6 +540,9 @@ describe("WorkspaceDetailPage", () => {
 
     it("shows the workspace name in the dialog", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
       await screen.findByText("Danger zone");
 
       await userEvent.click(
@@ -516,6 +559,9 @@ describe("WorkspaceDetailPage", () => {
 
     it("closes the dialog without calling the API when Cancel is clicked", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
       await screen.findByText("Danger zone");
 
       await userEvent.click(
@@ -538,6 +584,9 @@ describe("WorkspaceDetailPage", () => {
       vi.mocked(deleteWorkspace).mockResolvedValueOnce(undefined);
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
       await screen.findByText("Danger zone");
 
       await userEvent.click(
@@ -563,6 +612,9 @@ describe("WorkspaceDetailPage", () => {
       );
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
       await screen.findByText("Danger zone");
 
       await userEvent.click(
@@ -587,6 +639,9 @@ describe("WorkspaceDetailPage", () => {
       );
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
       await screen.findByText("Danger zone");
 
       await userEvent.click(
@@ -609,6 +664,9 @@ describe("WorkspaceDetailPage", () => {
       );
 
       renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToSettings();
+      await screen.findByDisplayValue("Alpha");
       await screen.findByText("Danger zone");
 
       await userEvent.click(
@@ -659,7 +717,7 @@ describe("WorkspaceDetailPage", () => {
       expect(screen.getByText("5")).toBeInTheDocument();
       expect(screen.getByText("Projects")).toBeInTheDocument();
       expect(screen.getByText("3")).toBeInTheDocument();
-      expect(screen.getByText("Members")).toBeInTheDocument();
+      expect(screen.getAllByText("Members").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("22")).toBeInTheDocument();
       expect(screen.getByText("Total tasks")).toBeInTheDocument();
       expect(screen.getByText("2")).toBeInTheDocument();

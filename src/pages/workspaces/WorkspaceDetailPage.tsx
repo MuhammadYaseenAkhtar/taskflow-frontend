@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Layers, Loader2, Pencil, Trash2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Layers, LayoutDashboard, Loader2, Pencil, Settings, Trash2, Users } from "lucide-react";
+import { InviteSection } from "@/features/invites/components/InviteSection";
 import type { DashboardTaskItem } from "@/features/dashboard/api/dashboard.api";
 import { StatCard } from "@/features/dashboard/components/StatCard";
 import { useForm } from "react-hook-form";
@@ -49,6 +50,13 @@ const STATUS_STYLES: Record<string, string> = {
   DONE: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
   CANCELLED: "bg-muted text-muted-foreground line-through",
 };
+
+/** Tab configuration for the workspace detail page. */
+const TABS = [
+  { id: "overview" as const, label: "Overview", icon: LayoutDashboard },
+  { id: "members" as const, label: "Members", icon: Users },
+  { id: "settings" as const, label: "Settings", icon: Settings },
+];
 
 const PRIORITY_STYLES: Record<string, string> = {
   URGENT: "text-destructive font-semibold",
@@ -341,6 +349,8 @@ function WorkspaceDetailPage() {
     }
   }, [workspaceId, setActiveId]);
 
+  const [activeTab, setActiveTab] = useState<"overview" | "members" | "settings">("overview");
+
   const {
     data: workspace,
     isLoading,
@@ -441,99 +451,136 @@ function WorkspaceDetailPage() {
           </div>
         </div>
 
-        {/* ── Summary stats ── */}
-        <div className="mb-10 w-full">
-          <div className="rounded-xl bg-muted/30 p-4 ring-1 ring-foreground/5 sm:p-5">
-            {isDashboardLoading ? (
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div className="h-20 animate-pulse rounded-xl bg-muted" />
-                <div className="h-20 animate-pulse rounded-xl bg-muted" />
-                <div className="h-20 animate-pulse rounded-xl bg-muted" />
-                <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        {/* ── Tab bar ── */}
+        <div className="mb-8 border-b border-border overflow-x-auto">
+          <nav className="flex min-w-max gap-1" aria-label="Workspace tabs">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 rounded-t-lg px-3 py-2.5 text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* ── Overview Tab ── */}
+        {activeTab === "overview" && (
+          <>
+            {/* ── Summary stats ── */}
+            <div className="mb-10 w-full">
+              <div className="rounded-xl bg-muted/30 p-4 ring-1 ring-foreground/5 sm:p-5">
+                {isDashboardLoading ? (
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <div className="h-20 animate-pulse rounded-xl bg-muted" />
+                    <div className="h-20 animate-pulse rounded-xl bg-muted" />
+                    <div className="h-20 animate-pulse rounded-xl bg-muted" />
+                    <div className="h-20 animate-pulse rounded-xl bg-muted" />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <StatCard
+                      icon={<Layers className="size-5" />}
+                      value={dashboard?.summary.totalProjects ?? "—"}
+                      label="Projects"
+                    />
+                    <StatCard
+                      icon={<Users className="size-5" />}
+                      value={dashboard?.summary.totalMembers ?? "—"}
+                      label="Members"
+                    />
+                    <StatCard
+                      icon={<FolderOpen className="size-5" />}
+                      value={totalTasks ?? "—"}
+                      label="Total tasks"
+                    />
+                    <StatCard
+                      icon={<AlertTriangle className="size-5" />}
+                      value={dashboard?.summary.overdueTasks ?? "—"}
+                      label="Overdue"
+                    />
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatCard
-                  icon={<Layers className="size-5" />}
-                  value={dashboard?.summary.totalProjects ?? "—"}
-                  label="Projects"
-                />
-                <StatCard
-                  icon={<Users className="size-5" />}
-                  value={dashboard?.summary.totalMembers ?? "—"}
-                  label="Members"
-                />
-                <StatCard
-                  icon={<FolderOpen className="size-5" />}
-                  value={totalTasks ?? "—"}
-                  label="Total tasks"
-                />
-                <StatCard
-                  icon={<AlertTriangle className="size-5" />}
-                  value={dashboard?.summary.overdueTasks ?? "—"}
-                  label="Overdue"
-                />
-              </div>
-            )}
+            </div>
+
+            {/* ── Recent tasks ── */}
+            <div className="mb-10 w-full">
+              <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <FolderOpen className="size-4 text-muted-foreground" />
+                Recent tasks
+              </h2>
+
+              {isDashboardLoading ? (
+                <div className="space-y-3">
+                  <div className="h-14 animate-pulse rounded-xl bg-muted" />
+                  <div className="h-14 animate-pulse rounded-xl bg-muted" />
+                  <div className="h-14 animate-pulse rounded-xl bg-muted" />
+                </div>
+              ) : dashboard?.recentTasks && dashboard.recentTasks.length > 0 ? (
+                <div className="space-y-2">
+                  {dashboard.recentTasks.map((task: DashboardTaskItem) => (
+                    <TaskRow key={task.id} task={task} />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
+                  <FolderOpen className="size-10 text-muted-foreground/50" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      No tasks yet
+                    </p>
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      Tasks will appear here once you start working in this workspace.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* ── Members Tab ── */}
+        {activeTab === "members" && (
+          <div className="w-full">
+            <InviteSection
+              workspaceId={workspaceId!}
+              isOwner={workspace.role === "OWNER"}
+            />
           </div>
-        </div>
+        )}
 
-        {/* ── Recent tasks ── */}
-        <div className="mb-10 w-full">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-            <FolderOpen className="size-4 text-muted-foreground" />
-            Recent tasks
-          </h2>
+        {/* ── Settings Tab ── */}
+        {activeTab === "settings" && (
+          <div className="w-full">
+            {/* ── Workspace name section ── */}
+            <WorkspaceNameForm
+              key={workspaceId}
+              workspaceId={workspaceId!}
+              name={workspace.name}
+              isOwner={workspace.role === "OWNER"}
+            />
 
-          {isDashboardLoading ? (
-            <div className="space-y-3">
-              <div className="h-14 animate-pulse rounded-xl bg-muted" />
-              <div className="h-14 animate-pulse rounded-xl bg-muted" />
-              <div className="h-14 animate-pulse rounded-xl bg-muted" />
-            </div>
-          ) : dashboard?.recentTasks && dashboard.recentTasks.length > 0 ? (
-            <div className="space-y-2">
-              {dashboard.recentTasks.map((task: DashboardTaskItem) => (
-                <TaskRow key={task.id} task={task} />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
-              <FolderOpen className="size-10 text-muted-foreground/50" />
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  No tasks yet
-                </p>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  Tasks will appear here once you start working in this workspace.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── Settings ── */}
-        <div className="w-full">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Pencil className="size-4 text-muted-foreground" />
-            Settings
-          </h2>
-
-          {/* ── Workspace name section ── */}
-          <WorkspaceNameForm
-            key={workspaceId}
-            workspaceId={workspaceId!}
-            name={workspace.name}
-            isOwner={workspace.role === "OWNER"}
-          />
-
-          {/* ── Danger zone ── */}
-          <DeleteWorkspaceDialog
-            workspaceId={workspaceId!}
-            workspaceName={workspace.name}
-            isOwner={workspace.role === "OWNER"}
-          />
-        </div>
+            {/* ── Danger zone ── */}
+            <DeleteWorkspaceDialog
+              workspaceId={workspaceId!}
+              workspaceName={workspace.name}
+              isOwner={workspace.role === "OWNER"}
+            />
+          </div>
+        )}
       </main>
     </div>
   );
