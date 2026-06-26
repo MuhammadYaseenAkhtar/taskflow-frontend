@@ -24,6 +24,7 @@ export function WorkspaceSwitcher({ activeId, onWorkspaceChange }: WorkspaceSwit
   const { data: workspaces, isLoading, isError } = useQuery({
     queryKey: ["workspaces"],
     queryFn: listWorkspaces,
+    staleTime: 1000 * 60 * 2,
   });
 
   const activeWorkspace = workspaces?.find((w) => w.id === activeId) ?? null;

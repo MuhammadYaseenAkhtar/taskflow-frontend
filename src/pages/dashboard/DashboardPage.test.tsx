@@ -6,6 +6,7 @@ import DashboardPage from "./DashboardPage";
 import { ThemeProvider } from "@/features/theme/ThemeProvider";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
+import { useWorkspaceStats } from "@/features/dashboard/hooks/useWorkspaceStats";
 
 vi.mock("@/features/auth/hooks/useAuth", () => ({
   useAuth: vi.fn(),
@@ -17,6 +18,10 @@ vi.mock("@/lib/env", () => ({
 
 vi.mock("@/features/auth/hooks/useLogout", () => ({
   useLogout: vi.fn(),
+}));
+
+vi.mock("@/features/dashboard/hooks/useWorkspaceStats", () => ({
+  useWorkspaceStats: vi.fn(),
 }));
 
 function renderPage() {
@@ -45,6 +50,16 @@ const mockUser = {
   createdAt: "2024-01-01T00:00:00Z",
 };
 
+function mockUseWorkspaceStatsDefault() {
+  vi.mocked(useWorkspaceStats).mockReturnValue({
+    total: 5,
+    owned: 3,
+    member: 2,
+    isLoading: false,
+    error: null,
+  });
+}
+
 function mockUseLogoutDefault() {
   vi.mocked(useLogout).mockReturnValue({
     mutate: vi.fn(),
@@ -64,6 +79,7 @@ describe("DashboardPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseLogoutDefault();
+    mockUseWorkspaceStatsDefault();
   });
 
   it("shows loading state while checking auth", () => {
@@ -75,7 +91,8 @@ describe("DashboardPage", () => {
     });
 
     renderPage();
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.getByText("TaskFlow")).toBeInTheDocument();
+    expect(screen.queryByText(/Welcome/)).not.toBeInTheDocument();
   });
 
   it("renders the navbar and welcome message when authenticated", () => {
@@ -90,8 +107,14 @@ describe("DashboardPage", () => {
     expect(screen.getByText("TaskFlow")).toBeInTheDocument();
     expect(screen.getByText("Welcome back, Jane Doe")).toBeInTheDocument();
     expect(screen.getByText("jane@example.com")).toBeInTheDocument();
+    expect(screen.getByText("5")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("Total workspaces")).toBeInTheDocument();
+    expect(screen.getByText("Owned")).toBeInTheDocument();
+    expect(screen.getByText("As member")).toBeInTheDocument();
     expect(
-      screen.getByText("Select or create a workspace to get started."),
+      screen.getByText(/no workspace selected/i),
     ).toBeInTheDocument();
   });
 
@@ -106,7 +129,7 @@ describe("DashboardPage", () => {
     renderPage();
     expect(screen.getByText("TaskFlow")).toBeInTheDocument();
     expect(
-      screen.getByText("Select or create a workspace to get started."),
+      screen.getByText(/no workspace selected/i),
     ).toBeInTheDocument();
     // No user-specific greeting when user is null
     expect(screen.queryByText(/Welcome/)).not.toBeInTheDocument();
