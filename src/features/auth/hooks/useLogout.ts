@@ -19,9 +19,8 @@ export function useLogout() {
     mutationFn: logout,
     onSuccess: () => {
       toast.success("Logged out successfully");
-      // Clear all cached queries — useAuth will refetch on next mount
-      // queryClient.clear(); // triggers 2 /me requests.
-      queryClient.setQueryData(["auth", "me"], null);
+      // Clear all cached data so the next user starts fresh
+      queryClient.clear();
       navigate("/auth/login", { replace: true });
     },
   });

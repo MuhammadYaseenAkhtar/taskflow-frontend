@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { LogOut, MoreHorizontal, Settings } from "lucide-react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -24,15 +24,16 @@ export function DashboardNavbar() {
   const { theme, toggleTheme } = useTheme();
   const logoutMutation = useLogout();
   const navigate = useNavigate();
-  const location = useLocation();
 
   /**
-   * Handle workspace selection. On the workspace detail page,
-   * switch to the selected workspace immediately via navigation.
+   * Handle workspace selection from the dropdown.
+   * Sets the active workspace in the shared store and navigates
+   * to its detail page so the dropdown behaves consistently with
+   * the workspace cards on the dashboard.
    */
   const handleWorkspaceChange = (id: string | null) => {
     setActiveId(id);
-    if (id && location.pathname.match(/^\/workspaces\/[^/]+$/)) {
+    if (id) {
       navigate(`/workspaces/${id}`);
     }
   };

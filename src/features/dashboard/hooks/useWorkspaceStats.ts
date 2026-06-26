@@ -21,6 +21,7 @@ export function useWorkspaceStats() {
   const member = workspaces.filter((w) => w.role === "MEMBER").length;
 
   return {
+    workspaces,
     total: workspaces.length,
     owned,
     member,

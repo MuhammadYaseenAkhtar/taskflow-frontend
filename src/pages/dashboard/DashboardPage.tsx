@@ -1,11 +1,13 @@
 import { Link } from "react-router";
-import { Briefcase, Crown, Users } from "lucide-react";
+import { Briefcase, Crown, Users, FolderOpen, ArrowRight } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useWorkspaceStats } from "@/features/dashboard/hooks/useWorkspaceStats";
 import { StatCard } from "@/features/dashboard/components/StatCard";
+import { WorkspaceCard } from "@/features/dashboard/components/WorkspaceCard";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { useWorkspaceStore } from "@/store/workspace";
 import { getInitials } from "@/lib/utils";
+import { CreateWorkspaceDialog } from "@/features/workspaces/components/CreateWorkspaceDialog";
 
 /**
  * Dashboard page.
@@ -15,9 +17,11 @@ import { getInitials } from "@/lib/utils";
  */
 function DashboardPage() {
   const { user, isLoading } = useAuth();
-  const { total, owned, member, isLoading: isStatsLoading } =
+  const { workspaces, total, owned, member, isLoading: isStatsLoading } =
     useWorkspaceStats();
   const activeId = useWorkspaceStore((s) => s.activeId);
+  const setActiveId = useWorkspaceStore((s) => s.setActiveId);
+  const activeWorkspace = workspaces.find((w) => w.id === activeId);
 
   const isLoadingPage = isLoading || isStatsLoading;
 
@@ -36,6 +40,11 @@ function DashboardPage() {
           {/* Stats skeleton */}
           <div className="mt-6 grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="h-20 animate-pulse rounded-xl bg-muted" />
+            <div className="h-20 animate-pulse rounded-xl bg-muted" />
+            <div className="h-20 animate-pulse rounded-xl bg-muted" />
+          </div>
+          {/* Workspace cards skeleton */}
+          <div className="mt-10 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="h-20 animate-pulse rounded-xl bg-muted" />
             <div className="h-20 animate-pulse rounded-xl bg-muted" />
           </div>
@@ -90,27 +99,54 @@ function DashboardPage() {
           </div>
         </div>
 
-        {/* Workspace status */}
-        <div className="mt-8">
-          {activeId ? (
-            <Link
-              to={`/workspaces/${activeId}`}
-              className="text-muted-foreground inline-flex items-center gap-2 text-sm underline-offset-2 transition-colors hover:text-foreground hover:underline"
-            >
-              <span className="inline-block size-2 rounded-full bg-emerald-500/70" />
-              Active workspace selected
-            </Link>
+        {/* Workspace cards grid */}
+        <div className="mt-10 w-full">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <FolderOpen className="size-4 text-muted-foreground" />
+              Workspaces
+            </h2>
+          </div>
+
+          {workspaces.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {workspaces.map((ws) => (
+                <WorkspaceCard
+                  key={ws.id}
+                  workspace={ws}
+                  isActive={ws.id === activeId}
+                  onSelect={setActiveId}
+                />
+              ))}
+            </div>
           ) : (
-            <div className="flex flex-col items-center gap-3 text-center">
-              <p className="text-muted-foreground text-sm">
-                No workspace selected. Create or switch to a workspace to get started.
-              </p>
-              <p className="text-muted-foreground/50 text-xs">
-                Use the workspace switcher in the navbar above.
-              </p>
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
+              <FolderOpen className="size-10 text-muted-foreground/50" />
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  No workspaces yet
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Create a workspace to get started with TaskFlow.
+                </p>
+              </div>
+              <CreateWorkspaceDialog />
             </div>
           )}
         </div>
+
+        {/* Active workspace CTA */}
+        {activeWorkspace && (
+          <div className="mt-8">
+            <Link
+              to={`/workspaces/${activeId}`}
+              className="inline-flex items-center gap-2 text-sm font-medium underline-offset-2 transition-colors hover:underline text-foreground"
+            >
+              Open {activeWorkspace.name}
+              <ArrowRight className="size-4" />
+            </Link>
+          </div>
+        )}
       </main>
     </div>
   );
