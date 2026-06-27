@@ -1,5 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 
+/** VITE_API_URL must be set before env.ts is imported in tests. */
+process.env.VITE_API_URL = "http://localhost:3000/api/v1";
+
 /**
  * Mock window.matchMedia for JSDOM (used by ThemeProvider).
  * JSDOM doesn't implement matchMedia, so we provide a stub.
