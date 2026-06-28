@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api-error";
-import { sendInvite, getInvites, type InviteItem } from "@/features/invites/api/invites.api";
+import { sendInvite, cancelInvite, getInvites, type InviteItem } from "@/features/invites/api/invites.api";
 import {
   sendInviteSchema,
   type SendInviteFormData,
@@ -100,8 +100,23 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
     mutate(data.email);
   };
 
-  const handleCancelInvite = () => {
-    // Placeholder — no API yet
+  const { mutate: cancelMutate, isPending: isCancelling } = useMutation({
+    mutationFn: (inviteId: string) => cancelInvite(workspaceId, inviteId),
+    onSuccess: () => {
+      toast.success("Invitation cancelled.");
+      queryClient.invalidateQueries({ queryKey: ["invites", workspaceId] });
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        toast.error(err.message);
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  const handleCancelInvite = (inviteId: string) => {
+    cancelMutate(inviteId);
   };
 
   if (!isOwner) {
@@ -223,8 +238,9 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
                     </span>
                     <button
                       type="button"
-                      onClick={handleCancelInvite}
-                      className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                      onClick={() => handleCancelInvite(invite.id)}
+                      disabled={isCancelling}
+                      className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
                       title="Cancel invite"
                     >
                       <X className="size-3.5" />

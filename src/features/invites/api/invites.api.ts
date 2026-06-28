@@ -56,3 +56,16 @@ export async function getInvites(
   );
   return data.data;
 }
+
+/**
+ * Cancel a pending invitation.
+ *
+ * Calls DELETE /workspaces/{workspaceId}/invites/{inviteId}.
+ * Requires OWNER role. Returns 200 on success.
+ */
+export async function cancelInvite(
+  workspaceId: string,
+  inviteId: string,
+): Promise<void> {
+  await api.delete(`/workspaces/${workspaceId}/invites/${inviteId}`);
+}
