@@ -5,6 +5,7 @@ import RegisterPage from "@/pages/auth/RegisterPage";
 import DashboardPage from "@/pages/dashboard/DashboardPage";
 import SettingsPage from "@/pages/settings/SettingsPage";
 import WorkspaceDetailPage from "@/pages/workspaces/WorkspaceDetailPage";
+import AcceptInvitePage from "@/pages/invite/AcceptInvitePage";
 import NotFoundPage from "@/pages/NotFound";
 import ProtectedRoute from "@/router/ProtectedRoute";
 import GuestRoute from "@/router/GuestRoute";
@@ -13,6 +14,10 @@ const router = createBrowserRouter([
   {
     path: "/",
     element: <Navigate to="/auth/login" replace />,
+  },
+  {
+    path: "/invite/:token",
+    element: <AcceptInvitePage />,
   },
   {
     path: "/auth/login",
