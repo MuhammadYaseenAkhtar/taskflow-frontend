@@ -161,7 +161,7 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
       </CardHeader>
       <CardContent>
         {/* ── Invite form ── */}
-        <form onSubmit={handleSubmit(handleSendInvite)}>
+        <form onSubmit={handleSubmit(handleSendInvite)} data-testid="invite-form">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1 space-y-2">
               <Label htmlFor="invite-email">Email address</Label>
@@ -202,7 +202,7 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
         {/* ── Pending invites list ── */}
         {isListLoading && (
           <div className="mt-6 flex items-center justify-center py-6">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading invites" />
           </div>
         )}
 

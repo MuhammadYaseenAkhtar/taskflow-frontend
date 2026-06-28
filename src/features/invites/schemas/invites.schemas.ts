@@ -8,9 +8,9 @@ import { z } from "zod";
  */
 export const sendInviteSchema = z.object({
   email: z
-    .email({ error: "Please enter a valid email address" })
-    .min(1, "Email is required")
+    .string()
     .trim()
+    .email({ message: "Please enter a valid email address" })
     .toLowerCase(),
 });
 
