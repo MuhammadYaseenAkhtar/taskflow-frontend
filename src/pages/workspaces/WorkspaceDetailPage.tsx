@@ -6,7 +6,7 @@ import { StatCard } from "@/features/dashboard/components/StatCard";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -349,7 +349,11 @@ function WorkspaceDetailPage() {
     }
   }, [workspaceId, setActiveId]);
 
-  const [activeTab, setActiveTab] = useState<"overview" | "members" | "settings">("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get("tab");
+  const activeTab = TABS.some((t) => t.id === rawTab)
+    ? (rawTab as "overview" | "members" | "settings")
+    : "overview";
 
   const {
     data: workspace,
@@ -460,7 +464,11 @@ function WorkspaceDetailPage() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() =>
+                    setSearchParams((prev) => {
+                      prev.set("tab", tab.id);
+                      return prev;
+                    })}
                   className={`flex items-center gap-2 rounded-t-lg px-3 py-2.5 text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
                     isActive
                       ? "bg-primary/10 text-primary"

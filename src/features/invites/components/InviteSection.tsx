@@ -1,5 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useForm, useController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Mail, Plus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -14,38 +14,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api-error";
-import { sendInvite } from "@/features/invites/api/invites.api";
+import { sendInvite, getInvites, type InviteItem } from "@/features/invites/api/invites.api";
 import {
   sendInviteSchema,
   type SendInviteFormData,
 } from "@/features/invites/schemas/invites.schemas";
-
-/** Placeholder pending invite. */
-interface PendingInvite {
-  id: string;
-  email: string;
-  status: "PENDING" | "ACCEPTED" | "CANCELLED" | "EXPIRED";
-  expiresAt: string;
-  createdAt: string;
-}
-
-/** Placeholder data for Step 1 (no API). */
-const PLACEHOLDER_PENDING_INVITES: PendingInvite[] = [
-  {
-    id: "inv-1",
-    email: "alice@example.com",
-    status: "PENDING",
-    expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "inv-2",
-    email: "bob@example.com",
-    status: "PENDING",
-    expiresAt: new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString(),
-    createdAt: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
-  },
-];
 
 /** Status badge color mapping. */
 /**
@@ -85,16 +58,27 @@ interface InviteSectionProps {
  */
 export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
   const {
-    register,
     handleSubmit,
     setValue,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<SendInviteFormData>({
     resolver: zodResolver(sendInviteSchema),
     defaultValues: { email: "" },
   });
 
+  const { field } = useController({ name: "email", control });
+
   const queryClient = useQueryClient();
+
+  const { data: invites, isLoading: isListLoading } = useQuery<InviteItem[]>({
+    queryKey: ["invites", workspaceId],
+    queryFn: () => getInvites(workspaceId),
+  });
+
+  const pendingInvites = invites?.filter(
+    (inv) => inv.status === "PENDING",
+  );
 
   const { mutate, isPending } = useMutation({
     mutationFn: (email: string) => sendInvite(workspaceId, email),
@@ -169,9 +153,10 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
               <Input
                 id="invite-email"
                 type="email"
+                autoComplete="email"
                 placeholder="colleague@example.com"
                 aria-invalid={!!errors.email}
-                {...register("email")}
+                {...field}
               />
               {errors.email && (
                 <p className="text-[0.8rem] font-medium text-destructive">
@@ -200,13 +185,19 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
         </form>
 
         {/* ── Pending invites list ── */}
-        {PLACEHOLDER_PENDING_INVITES.length > 0 && (
+        {isListLoading && (
+          <div className="mt-6 flex items-center justify-center py-6">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          </div>
+        )}
+
+        {!isListLoading && pendingInvites && pendingInvites.length > 0 && (
           <div className="mt-6">
             <p className="mb-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Pending invites ({PLACEHOLDER_PENDING_INVITES.length})
+              Pending invites ({pendingInvites.length})
             </p>
             <div className="space-y-2">
-              {PLACEHOLDER_PENDING_INVITES.map((invite) => (
+              {pendingInvites.map((invite) => (
                 <div
                   key={invite.id}
                   className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2.5 ring-1 ring-foreground/5 transition-shadow duration-200 hover:ring-foreground/10"
@@ -246,7 +237,7 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
         )}
 
         {/* ── Empty state (no pending invites) ── */}
-        {PLACEHOLDER_PENDING_INVITES.length === 0 && (
+        {!isListLoading && pendingInvites && pendingInvites.length === 0 && (
           <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center">
             <Mail className="size-8 text-muted-foreground/50" />
             <div>

@@ -4,9 +4,11 @@ import { api } from "@/lib/axios";
 export interface InviteItem {
   id: string;
   email: string;
-  token: string;
   status: "PENDING" | "ACCEPTED" | "CANCELLED" | "EXPIRED";
   expiresAt: string;
+  createdAt: string;
+  /** Invite token — only present in the send response, not in listing. */
+  token?: string;
 }
 
 /** Shape of the send invite API response. */
@@ -14,6 +16,13 @@ interface SendInviteApiResponse {
   success: boolean;
   message: string;
   data: InviteItem;
+}
+
+/** Shape of the get invites API response. */
+interface GetInvitesApiResponse {
+  success: boolean;
+  message: string;
+  data: InviteItem[];
 }
 
 /**
@@ -29,6 +38,21 @@ export async function sendInvite(
   const { data } = await api.post<SendInviteApiResponse>(
     `/workspaces/${workspaceId}/invites`,
     { email },
+  );
+  return data.data;
+}
+
+/**
+ * Fetch all invitations for a workspace.
+ *
+ * Calls GET /workspaces/{workspaceId}/invites.
+ * Returns an array of invite objects.
+ */
+export async function getInvites(
+  workspaceId: string,
+): Promise<InviteItem[]> {
+  const { data } = await api.get<GetInvitesApiResponse>(
+    `/workspaces/${workspaceId}/invites`,
   );
   return data.data;
 }
