@@ -49,7 +49,10 @@ function AcceptInvitePage() {
       <div className="flex min-h-svh items-center justify-center px-4">
         <Card className="w-full max-w-sm">
           <CardContent className="flex items-center justify-center py-12">
-            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+            <Loader2
+              className="size-6 animate-spin text-muted-foreground"
+              aria-label="Checking authentication"
+            />
           </CardContent>
         </Card>
       </div>

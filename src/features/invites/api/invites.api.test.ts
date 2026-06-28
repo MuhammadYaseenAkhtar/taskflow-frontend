@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api } from "@/lib/axios";
-import { sendInvite, getInvites, cancelInvite } from "./invites.api";
+import {
+  sendInvite,
+  getInvites,
+  cancelInvite,
+  acceptInvite,
+} from "./invites.api";
 
 vi.mock("@/lib/axios", () => ({
   api: {
@@ -115,5 +120,40 @@ describe("cancelInvite", () => {
     await expect(
       cancelInvite(WORKSPACE_ID, "inv-1"),
     ).rejects.toThrow("Forbidden");
+  });
+});
+
+describe("acceptInvite", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("calls POST /invites/accept/{token} with the email", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: {
+        success: true,
+        message: "Accepted",
+        data: {
+          role: "MEMBER",
+          workspace: { id: "ws-1", name: "My Workspace", ownerId: "user-1" },
+        },
+      },
+    });
+
+    const result = await acceptInvite("valid-token", "test@example.com");
+
+    expect(api.post).toHaveBeenCalledWith(
+      "/invites/accept/valid-token",
+      { email: "test@example.com" },
+    );
+    expect(result).toEqual({ workspaceId: "ws-1" });
+  });
+
+  it("throws on API error", async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(new Error("Not found"));
+
+    await expect(
+      acceptInvite("bad-token", "test@example.com"),
+    ).rejects.toThrow("Not found");
   });
 });
