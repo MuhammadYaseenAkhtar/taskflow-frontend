@@ -1,4 +1,6 @@
-import { useParams, Link } from "react-router";
+import { useParams, useNavigate, Link } from "react-router";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -10,12 +12,39 @@ import {
 import { cn } from "@/lib/utils";
 import { Mail, LogIn, Loader2 } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { acceptInvite } from "@/features/invites/api/invites.api";
+import { ApiError } from "@/lib/api-error";
 
 function AcceptInvitePage() {
   const { token } = useParams<{ token: string }>();
-  const { isAuthenticated, isLoading } = useAuth();
+  const navigate = useNavigate();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
-  if (isLoading) {
+  const { mutate, isPending } = useMutation({
+    mutationFn: () => acceptInvite(token!, user!.email),
+    onSuccess: ({ workspaceId }) => {
+      toast.success("Invitation accepted! Welcome to the workspace.");
+      navigate(`/workspaces/${workspaceId}`);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        if (err.status === 404 || err.status === 422) {
+          // 404: token not found in DB. 422: token format is invalid.
+          toast.error("This invitation link is invalid or has expired.");
+        } else if (err.status === 403) {
+          toast.error(
+            "This invitation was not sent to your email address.",
+          );
+        } else {
+          toast.error(err.message);
+        }
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  if (isAuthLoading) {
     return (
       <div className="flex min-h-svh items-center justify-center px-4">
         <Card className="w-full max-w-sm">
@@ -55,8 +84,17 @@ function AcceptInvitePage() {
               type="button"
               className="w-full cursor-pointer transition-all duration-200 active:scale-[0.98]"
               size="lg"
+              disabled={isPending}
+              onClick={() => mutate()}
             >
-              Accept invitation
+              {isPending ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Accepting…
+                </>
+              ) : (
+                "Accept invitation"
+              )}
             </Button>
 
             <p className="text-muted-foreground text-xs">

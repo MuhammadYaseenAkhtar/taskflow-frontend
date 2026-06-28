@@ -69,3 +69,35 @@ export async function cancelInvite(
 ): Promise<void> {
   await api.delete(`/workspaces/${workspaceId}/invites/${inviteId}`);
 }
+
+/** Shape of the accept invite API response. */
+interface AcceptInviteApiResponse {
+  success: boolean;
+  message: string;
+  data: {
+    role: string;
+    workspace: {
+      id: string;
+      name: string;
+      ownerId: string;
+    };
+  };
+}
+
+/**
+ * Accept a workspace invitation.
+ *
+ * Calls POST /invites/accept/{token}.
+ * Public endpoint — no auth required. The backend validates the
+ * email against the invite record.
+ */
+export async function acceptInvite(
+  token: string,
+  email: string,
+): Promise<{ workspaceId: string }> {
+  const { data } = await api.post<AcceptInviteApiResponse>(
+    `/invites/accept/${token}`,
+    { email },
+  );
+  return { workspaceId: data.data.workspace.id };
+}
