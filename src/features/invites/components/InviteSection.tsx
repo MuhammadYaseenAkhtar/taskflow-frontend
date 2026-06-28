@@ -87,8 +87,8 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
-    reset,
   } = useForm<SendInviteFormData>({
     resolver: zodResolver(sendInviteSchema),
     defaultValues: { email: "" },
@@ -101,6 +101,7 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
     onSuccess: () => {
       toast.success("Invitation sent!");
       queryClient.invalidateQueries({ queryKey: ["invites", workspaceId] });
+      setValue("email", "");
     },
     onError: (err) => {
       if (err instanceof ApiError) {
@@ -112,9 +113,7 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
   });
 
   const handleSendInvite = (data: SendInviteFormData) => {
-    mutate(data.email, {
-      onSuccess: () => reset(),
-    });
+    mutate(data.email);
   };
 
   const handleCancelInvite = () => {
