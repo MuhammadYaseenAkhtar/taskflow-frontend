@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Layers, LayoutDashboard, Loader2, Pencil, Settings, Trash2, Users } from "lucide-react";
+import { MembersSection } from "@/features/members/components/MembersSection";
 import { InviteSection } from "@/features/invites/components/InviteSection";
 import type { DashboardTaskItem } from "@/features/dashboard/api/dashboard.api";
 import { StatCard } from "@/features/dashboard/components/StatCard";
@@ -562,7 +563,11 @@ function WorkspaceDetailPage() {
 
         {/* ── Members Tab ── */}
         {activeTab === "members" && (
-          <div className="w-full">
+          <div className="w-full space-y-8">
+            <MembersSection
+              workspaceId={workspaceId!}
+              isOwner={workspace.role === "OWNER"}
+            />
             <InviteSection
               workspaceId={workspaceId!}
               isOwner={workspace.role === "OWNER"}

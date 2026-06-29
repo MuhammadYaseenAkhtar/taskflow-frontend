@@ -1,5 +1,5 @@
 import { useParams, useNavigate, Link } from "react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -20,10 +20,16 @@ function AcceptInvitePage() {
   const navigate = useNavigate();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
+  const queryClient = useQueryClient();
+
   const { mutate, isPending } = useMutation({
     mutationFn: () => acceptInvite(token!, user!.email),
     onSuccess: ({ workspaceId }) => {
       toast.success("Invitation accepted! Welcome to the workspace.");
+      queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId] });
+      queryClient.invalidateQueries({
+        queryKey: ["workspaces", workspaceId, "dashboard"],
+      });
       navigate(`/workspaces/${workspaceId}`);
     },
     onError: (err) => {
