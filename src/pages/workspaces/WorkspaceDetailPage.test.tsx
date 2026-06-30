@@ -697,9 +697,8 @@ describe("WorkspaceDetailPage", () => {
       // Wait for workspace data to resolve
       await screen.findByRole("heading", { name: "Alpha" });
 
-      // Stat labels should not be rendered (skeleton replaces them)
+      // Stat values should not be rendered (skeleton replaces them)
       expect(screen.queryByText("5")).not.toBeInTheDocument();
-      expect(screen.queryByText("Projects")).not.toBeInTheDocument();
 
       // Task empty state should not be rendered during loading
       expect(
@@ -715,7 +714,7 @@ describe("WorkspaceDetailPage", () => {
       await screen.findByRole("heading", { name: "Alpha" });
 
       expect(screen.getByText("5")).toBeInTheDocument();
-      expect(screen.getByText("Projects")).toBeInTheDocument();
+      expect(screen.getAllByText("Projects").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("3")).toBeInTheDocument();
       expect(screen.getAllByText("Members").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("22")).toBeInTheDocument();

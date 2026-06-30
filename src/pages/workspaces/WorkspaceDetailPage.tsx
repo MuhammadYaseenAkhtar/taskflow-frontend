@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Layers, LayoutDashboard, Loader2, Pencil, Settings, Trash2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Kanban, Layers, LayoutDashboard, Loader2, Pencil, Settings, Trash2, Users } from "lucide-react";
 import { MembersSection } from "@/features/members/components/MembersSection";
 import { InviteSection } from "@/features/invites/components/InviteSection";
+import { CreateProjectDialog } from "@/features/projects/components/CreateProjectDialog";
 import type { DashboardTaskItem } from "@/features/dashboard/api/dashboard.api";
 import { StatCard } from "@/features/dashboard/components/StatCard";
 import { useForm } from "react-hook-form";
@@ -55,6 +56,7 @@ const STATUS_STYLES: Record<string, string> = {
 /** Tab configuration for the workspace detail page. */
 const TABS = [
   { id: "overview" as const, label: "Overview", icon: LayoutDashboard },
+  { id: "projects" as const, label: "Projects", icon: Kanban },
   { id: "members" as const, label: "Members", icon: Users },
   { id: "settings" as const, label: "Settings", icon: Settings },
 ];
@@ -353,7 +355,7 @@ function WorkspaceDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
   const activeTab = TABS.some((t) => t.id === rawTab)
-    ? (rawTab as "overview" | "members" | "settings")
+    ? (rawTab as "overview" | "projects" | "members" | "settings")
     : "overview";
 
   const {
@@ -559,6 +561,31 @@ function WorkspaceDetailPage() {
               )}
             </div>
           </>
+        )}
+
+        {/* ── Projects Tab ── */}
+        {activeTab === "projects" && (
+          <div className="w-full">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Kanban className="size-4 text-muted-foreground" />
+                Projects
+              </h2>
+              <CreateProjectDialog workspaceId={workspaceId!} />
+            </div>
+
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
+              <Kanban className="size-10 text-muted-foreground/50" />
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  No projects yet
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Create your first project to start organizing tasks.
+                </p>
+              </div>
+            </div>
+          </div>
         )}
 
         {/* ── Members Tab ── */}
