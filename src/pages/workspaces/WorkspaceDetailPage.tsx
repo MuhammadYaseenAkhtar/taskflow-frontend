@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Kanban, Laye
 import { MembersSection } from "@/features/members/components/MembersSection";
 import { InviteSection } from "@/features/invites/components/InviteSection";
 import { CreateProjectDialog } from "@/features/projects/components/CreateProjectDialog";
-import { getProjects } from "@/features/projects/api/project.api";
+import { deleteProject, getProjects } from "@/features/projects/api/project.api";
 import type { DashboardTaskItem } from "@/features/dashboard/api/dashboard.api";
 import { StatCard } from "@/features/dashboard/components/StatCard";
 import { useForm } from "react-hook-form";
@@ -340,59 +340,154 @@ function DeleteWorkspaceDialog({
   );
 }
 
-function ProjectsList({ workspaceId }: { workspaceId: string }) {
+function ProjectsList({ workspaceId, isOwner }: { workspaceId: string; isOwner: boolean }) {
   const { data: projects, isLoading } = useQuery({
     queryKey: ["projects", workspaceId],
     queryFn: () => getProjects(workspaceId),
   });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-3">
-        <div className="h-16 animate-pulse rounded-xl bg-muted" />
-        <div className="h-16 animate-pulse rounded-xl bg-muted" />
-        <div className="h-16 animate-pulse rounded-xl bg-muted" />
-      </div>
-    );
-  }
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  if (!projects || projects.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
-        <Kanban className="size-10 text-muted-foreground/50" />
-        <div>
-          <p className="text-sm font-medium text-foreground">
-            No projects yet
-          </p>
-          <p className="text-muted-foreground mt-1 text-xs">
-            Create your first project to start organizing tasks.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const { mutate: handleDelete, isPending: isDeleting } = useMutation({
+    mutationFn: (projectId: string) => deleteProject(workspaceId, projectId),
+    onSuccess: () => {
+      toast.success("Project deleted!");
+      queryClient.invalidateQueries({ queryKey: ["projects", workspaceId] });
+      queryClient.invalidateQueries({
+        queryKey: ["workspaces", workspaceId, "dashboard"],
+      });
+      setDeleteDialogOpen(null);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        toast.error(err.message);
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    },
+  });
 
-  const sorted = [...projects].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+  const projectCount = projects?.length ?? 0;
 
   return (
-    <div className="space-y-2">
-      {sorted.map((project) => (
-        <div
-          key={project.id}
-          className="flex items-center justify-between rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10 transition-shadow duration-200 hover:ring-foreground/20 sm:px-5"
-        >
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{project.name}</p>
-            {project.description && (
-              <p className="text-muted-foreground mt-0.5 truncate text-xs">
-                {project.description}
-              </p>
-            )}
+    <div className="w-full">
+      {/* ── Heading ── */}
+      <div className="mb-6 flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Kanban className="size-4 text-muted-foreground" />
+          Projects
+          {!isLoading && (
+            <span className="text-muted-foreground text-xs font-normal tabular-nums">
+              ({projectCount})
+            </span>
+          )}
+        </h2>
+        {isOwner && <CreateProjectDialog workspaceId={workspaceId} />}
+      </div>
+
+      {/* ── Loading ── */}
+      {isLoading && (
+        <div className="space-y-3">
+          <div className="h-16 animate-pulse rounded-xl bg-muted" />
+          <div className="h-16 animate-pulse rounded-xl bg-muted" />
+          <div className="h-16 animate-pulse rounded-xl bg-muted" />
+        </div>
+      )}
+
+      {/* ── Empty ── */}
+      {!isLoading && (!projects || projects.length === 0) && (
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
+          <Kanban className="size-10 text-muted-foreground/50" />
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              No projects yet
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              Create your first project to start organizing tasks.
+            </p>
           </div>
         </div>
-      ))}
+      )}
+
+      {/* ── List ── */}
+      {!isLoading && projects && projects.length > 0 && (
+        <div className="space-y-2">
+          {[...projects]
+            .sort(
+              (a, b) =>
+                new Date(b.createdAt).getTime() -
+                new Date(a.createdAt).getTime(),
+            )
+            .map((project) => (
+              <div
+                key={project.id}
+                className="flex items-center justify-between rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10 transition-shadow duration-200 hover:ring-foreground/20 sm:px-5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {project.name}
+                  </p>
+                  {project.description && (
+                    <p className="text-muted-foreground mt-0.5 truncate text-xs">
+                      {project.description}
+                    </p>
+                  )}
+                </div>
+
+                {isOwner && (
+                  <AlertDialog
+                    open={deleteDialogOpen === project.id}
+                    onOpenChange={(open) =>
+                      setDeleteDialogOpen(open ? project.id : null)
+                    }
+                  >
+                    <AlertDialogTrigger
+                      render={
+                        <button
+                          title="Delete project"
+                          className="ml-3 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      }
+                    />
+                    <AlertDialogContent size="sm">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete project</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to delete{" "}
+                          <strong>{project.name}</strong>?
+                          This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel type="button">
+                          Cancel
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                          variant="destructive"
+                          disabled={isDeleting}
+                          onClick={() => handleDelete(project.id)}
+                          className="cursor-pointer"
+                        >
+                          {isDeleting ? (
+                            <>
+                              <Loader2 className="size-4 animate-spin" />
+                              Deleting…
+                            </>
+                          ) : (
+                            "Delete"
+                          )}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
+            ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -624,15 +719,7 @@ function WorkspaceDetailPage() {
         {/* ── Projects Tab ── */}
         {activeTab === "projects" && (
           <div className="w-full">
-            <div className="mb-6 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Kanban className="size-4 text-muted-foreground" />
-                Projects
-              </h2>
-              {workspace.role === "OWNER" && <CreateProjectDialog workspaceId={workspaceId!} />}
-            </div>
-
-            <ProjectsList workspaceId={workspaceId!} />
+            <ProjectsList workspaceId={workspaceId!} isOwner={workspace.role === "OWNER"} />
           </div>
         )}
 

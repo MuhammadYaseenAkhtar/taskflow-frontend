@@ -55,3 +55,16 @@ export async function getProjects(
   );
   return data.data;
 }
+
+/**
+ * Delete a project from a workspace.
+ *
+ * Calls DELETE /workspaces/{workspaceId}/projects/{projectId}.
+ * Requires OWNER role on the backend.
+ */
+export async function deleteProject(
+  workspaceId: string,
+  projectId: string,
+): Promise<void> {
+  await api.delete(`/workspaces/${workspaceId}/projects/${projectId}`);
+}

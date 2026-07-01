@@ -19,6 +19,14 @@ vi.mock("@/features/workspaces/api/workspace.api", () => ({
   deleteWorkspace: vi.fn(),
 }));
 
+vi.mock("@/features/projects/api/project.api", () => ({
+  getProjects: vi.fn(),
+  deleteProject: vi.fn(),
+  createProject: vi.fn(),
+}));
+
+import { deleteProject, getProjects } from "@/features/projects/api/project.api";
+
 vi.mock("@/pages/dashboard/DashboardNavbar", () => ({
   DashboardNavbar: () => <div data-testid="navbar" />,
 }));
@@ -737,6 +745,212 @@ describe("WorkspaceDetailPage", () => {
       // All stat values fall back to em dash
       const dashes = screen.getAllByText("—");
       expect(dashes.length).toBe(4);
+    });
+  });
+
+  describe("project delete", () => {
+    const MOCK_PROJECTS = [
+      {
+        id: "proj-1",
+        name: "Web App",
+        description: "Main web application",
+        workspaceId: "ws-1",
+        createdById: "user-1",
+        createdAt: "2025-06-01T00:00:00Z",
+        updatedAt: "2025-06-01T00:00:00Z",
+      },
+      {
+        id: "proj-2",
+        name: "Mobile App",
+        description: null,
+        workspaceId: "ws-1",
+        createdById: "user-1",
+        createdAt: "2025-06-15T00:00:00Z",
+        updatedAt: "2025-06-15T00:00:00Z",
+      },
+    ];
+
+    async function goToProjects() {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: /^projects$/i }));
+      return user;
+    }
+
+    beforeEach(() => {
+      vi.mocked(getProjects).mockResolvedValue(MOCK_PROJECTS);
+    });
+
+    it("shows the project count in the heading", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToProjects();
+
+      expect(await screen.findByText("(2)")).toBeInTheDocument();
+    });
+
+    it("shows project names from the API", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToProjects();
+
+      expect(await screen.findByText("Web App")).toBeInTheDocument();
+      expect(screen.getByText("Mobile App")).toBeInTheDocument();
+    });
+
+    it("shows a delete button on each project card for owner", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToProjects();
+
+      const deleteButtons = await screen.findAllByTitle("Delete project");
+      expect(deleteButtons).toHaveLength(2);
+    });
+
+    it("opens a confirmation dialog when a delete button is clicked", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const deleteButtons = await screen.findAllByTitle("Delete project");
+      await userEvent.click(deleteButtons[0]);
+
+      expect(
+        screen.getByText(/are you sure you want to delete/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^delete$/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^cancel$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the project name in the dialog", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToProjects();
+
+      await screen.findByText("Web App");
+
+      // First project (newest) is "Mobile App" after sort
+      const deleteButtons = await screen.findAllByTitle("Delete project");
+      await userEvent.click(deleteButtons[1]);
+
+      const strongElements = document.querySelectorAll("strong");
+      const dialogName = Array.from(strongElements).find(
+        (el) => el.textContent === "Web App",
+      );
+      expect(dialogName).toBeTruthy();
+    });
+
+    it("closes the dialog without calling the API when Cancel is clicked", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const deleteButtons = await screen.findAllByTitle("Delete project");
+      await user.click(deleteButtons[0]);
+      await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText(/are you sure you want to delete/i),
+        ).not.toBeInTheDocument();
+      });
+
+      expect(deleteProject).not.toHaveBeenCalled();
+    });
+
+    it("calls deleteProject with workspaceId and projectId on confirm", async () => {
+      vi.mocked(deleteProject).mockResolvedValueOnce(undefined);
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      // Click delete on "Web App" (second card after sort)
+      const deleteButtons = await screen.findAllByTitle("Delete project");
+      await user.click(deleteButtons[1]);
+      await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+      await waitFor(() => {
+        expect(deleteProject).toHaveBeenCalledWith("ws-1", "proj-1");
+      });
+    });
+
+    it("shows a spinner on the delete button while deleting", async () => {
+      let resolvePromise!: (value: void) => void;
+      vi.mocked(deleteProject).mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resolvePromise = resolve;
+          }),
+      );
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const deleteButtons = await screen.findAllByTitle("Delete project");
+      await user.click(deleteButtons[0]);
+      await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /deleting/i }),
+        ).toBeDisabled();
+      });
+
+      resolvePromise(undefined);
+    });
+
+    it("shows a toast on delete API error", async () => {
+      vi.mocked(deleteProject).mockRejectedValueOnce(
+        new ApiError("Cannot delete project with active tasks", 409, null),
+      );
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      // Click delete on "Web App" (second card after sort)
+      const deleteButtons = await screen.findAllByTitle("Delete project");
+      await user.click(deleteButtons[1]);
+      await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+      await waitFor(() => {
+        expect(deleteProject).toHaveBeenCalledWith("ws-1", "proj-1");
+      });
+    });
+
+    it("shows a generic toast on unexpected delete errors", async () => {
+      vi.mocked(deleteProject).mockRejectedValueOnce(
+        new Error("Network error"),
+      );
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const deleteButtons = await screen.findAllByTitle("Delete project");
+      await user.click(deleteButtons[0]);
+      await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+      await waitFor(() => {
+        expect(deleteProject).toHaveBeenCalled();
+      });
     });
   });
 

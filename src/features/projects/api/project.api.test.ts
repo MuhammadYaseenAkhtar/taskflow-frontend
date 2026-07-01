@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api } from "@/lib/axios";
-import { createProject, getProjects } from "./project.api";
+import { createProject, deleteProject, getProjects } from "./project.api";
 
 vi.mock("@/lib/axios", () => ({
   api: {
     get: vi.fn(),
     post: vi.fn(),
+    delete: vi.fn(),
   },
 }));
 
@@ -97,6 +98,30 @@ describe("createProject", () => {
 
     await expect(
       createProject(WORKSPACE_ID, { name: "Web App" }),
+    ).rejects.toThrow("Forbidden");
+  });
+});
+
+describe("deleteProject", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("calls DELETE /workspaces/{workspaceId}/projects/{projectId}", async () => {
+    vi.mocked(api.delete).mockResolvedValueOnce({});
+
+    await deleteProject(WORKSPACE_ID, "proj-1");
+
+    expect(api.delete).toHaveBeenCalledWith(
+      "/workspaces/ws-1/projects/proj-1",
+    );
+  });
+
+  it("throws on API error", async () => {
+    vi.mocked(api.delete).mockRejectedValueOnce(new Error("Forbidden"));
+
+    await expect(
+      deleteProject(WORKSPACE_ID, "proj-1"),
     ).rejects.toThrow("Forbidden");
   });
 });
