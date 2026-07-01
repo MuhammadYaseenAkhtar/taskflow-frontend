@@ -18,6 +18,13 @@ interface CreateProjectApiResponse {
   data: ProjectItem;
 }
 
+/** Shape of the list projects API response. */
+interface ListProjectsApiResponse {
+  success: boolean;
+  message: string;
+  data: ProjectItem[];
+}
+
 /**
  * Create a new project in a workspace.
  *
@@ -31,6 +38,20 @@ export async function createProject(
   const { data } = await api.post<CreateProjectApiResponse>(
     `/workspaces/${workspaceId}/projects`,
     payload,
+  );
+  return data.data;
+}
+
+/**
+ * List all projects in a workspace.
+ *
+ * Calls GET /workspaces/{workspaceId}/projects.
+ */
+export async function getProjects(
+  workspaceId: string,
+): Promise<ProjectItem[]> {
+  const { data } = await api.get<ListProjectsApiResponse>(
+    `/workspaces/${workspaceId}/projects`,
   );
   return data.data;
 }

@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Kanban, Laye
 import { MembersSection } from "@/features/members/components/MembersSection";
 import { InviteSection } from "@/features/invites/components/InviteSection";
 import { CreateProjectDialog } from "@/features/projects/components/CreateProjectDialog";
+import { getProjects } from "@/features/projects/api/project.api";
 import type { DashboardTaskItem } from "@/features/dashboard/api/dashboard.api";
 import { StatCard } from "@/features/dashboard/components/StatCard";
 import { useForm } from "react-hook-form";
@@ -339,6 +340,63 @@ function DeleteWorkspaceDialog({
   );
 }
 
+function ProjectsList({ workspaceId }: { workspaceId: string }) {
+  const { data: projects, isLoading } = useQuery({
+    queryKey: ["projects", workspaceId],
+    queryFn: () => getProjects(workspaceId),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-3">
+        <div className="h-16 animate-pulse rounded-xl bg-muted" />
+        <div className="h-16 animate-pulse rounded-xl bg-muted" />
+        <div className="h-16 animate-pulse rounded-xl bg-muted" />
+      </div>
+    );
+  }
+
+  if (!projects || projects.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
+        <Kanban className="size-10 text-muted-foreground/50" />
+        <div>
+          <p className="text-sm font-medium text-foreground">
+            No projects yet
+          </p>
+          <p className="text-muted-foreground mt-1 text-xs">
+            Create your first project to start organizing tasks.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const sorted = [...projects].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+
+  return (
+    <div className="space-y-2">
+      {sorted.map((project) => (
+        <div
+          key={project.id}
+          className="flex items-center justify-between rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10 transition-shadow duration-200 hover:ring-foreground/20 sm:px-5"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{project.name}</p>
+            {project.description && (
+              <p className="text-muted-foreground mt-0.5 truncate text-xs">
+                {project.description}
+              </p>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function WorkspaceDetailPage() {
   const navigate = useNavigate();
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -571,20 +629,10 @@ function WorkspaceDetailPage() {
                 <Kanban className="size-4 text-muted-foreground" />
                 Projects
               </h2>
-              <CreateProjectDialog workspaceId={workspaceId!} />
+              {workspace.role === "OWNER" && <CreateProjectDialog workspaceId={workspaceId!} />}
             </div>
 
-            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
-              <Kanban className="size-10 text-muted-foreground/50" />
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  No projects yet
-                </p>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  Create your first project to start organizing tasks.
-                </p>
-              </div>
-            </div>
+            <ProjectsList workspaceId={workspaceId!} />
           </div>
         )}
 
