@@ -57,6 +57,24 @@ export async function getProjects(
 }
 
 /**
+ * Update a project's name and/or description.
+ *
+ * Calls PATCH /workspaces/{workspaceId}/projects/{projectId}.
+ * Requires OWNER role on the backend.
+ */
+export async function updateProject(
+  workspaceId: string,
+  projectId: string,
+  payload: { name: string; description?: string },
+): Promise<ProjectItem> {
+  const { data } = await api.patch<CreateProjectApiResponse>(
+    `/workspaces/${workspaceId}/projects/${projectId}`,
+    payload,
+  );
+  return data.data;
+}
+
+/**
  * Delete a project from a workspace.
  *
  * Calls DELETE /workspaces/{workspaceId}/projects/{projectId}.

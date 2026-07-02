@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Kanban, Laye
 import { MembersSection } from "@/features/members/components/MembersSection";
 import { InviteSection } from "@/features/invites/components/InviteSection";
 import { CreateProjectDialog } from "@/features/projects/components/CreateProjectDialog";
-import { deleteProject, getProjects } from "@/features/projects/api/project.api";
+import { deleteProject, getProjects, updateProject } from "@/features/projects/api/project.api";
 import type { DashboardTaskItem } from "@/features/dashboard/api/dashboard.api";
 import { StatCard } from "@/features/dashboard/components/StatCard";
 import { useForm } from "react-hook-form";
@@ -33,6 +33,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api-error";
+import {
+  updateProjectSchema,
+  type UpdateProjectFormData,
+} from "@/features/projects/schemas/project.schemas";
 import { useWorkspaceStore } from "@/store/workspace";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { useWorkspaceDashboard } from "@/features/dashboard/hooks/useWorkspaceDashboard";
@@ -340,6 +344,173 @@ function DeleteWorkspaceDialog({
   );
 }
 
+/**
+ * Edit project dialog with inline form validation and mutation.
+ * Extracted as a separate component so each dialog instance has
+ * its own react-hook-form state via the component lifecycle.
+ */
+function EditProjectDialog({
+  workspaceId,
+  project,
+  open,
+  onOpenChange,
+}: {
+  workspaceId: string;
+  project: {
+    id: string;
+    name: string;
+    description: string | null;
+  };
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const queryClient = useQueryClient();
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+    reset,
+  } = useForm<UpdateProjectFormData>({
+    resolver: zodResolver(updateProjectSchema),
+    defaultValues: { name: project.name, description: project.description ?? "" },
+  });
+
+  // Sync the form with the latest project data every time the dialog opens.
+  // Without this, the form keeps stale defaultValues from mount time.
+  useEffect(() => {
+    if (open) {
+      reset({ name: project.name, description: project.description ?? "" });
+    }
+  }, [open, project.name, project.description, reset]);
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: (data: UpdateProjectFormData) =>
+      updateProject(workspaceId, project.id, {
+        name: data.name,
+        description: data.description ?? "",
+      }),
+    onSuccess: () => {
+      toast.success("Project updated!");
+      queryClient.invalidateQueries({ queryKey: ["projects", workspaceId] });
+      queryClient.invalidateQueries({
+        queryKey: ["workspaces", workspaceId, "dashboard"],
+      });
+      reset();
+      onOpenChange(false);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        if (err.status === 422 && err.data?.errors) {
+          const fieldErrors = err.data.errors as Array<{
+            path: string;
+            message: string;
+          }>;
+          for (const fe of fieldErrors) {
+            if (fe.path === "name") {
+              setError("name", { message: fe.message });
+            } else if (fe.path === "description") {
+              setError("description", { message: fe.message });
+            }
+          }
+        } else {
+          toast.error(err.message);
+        }
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  const onSubmit = (data: UpdateProjectFormData) => {
+    mutate(data);
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    onOpenChange(open);
+    if (!open) reset();
+  };
+
+  return (
+    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+      <AlertDialogTrigger
+        render={
+          <button
+            title="Edit project"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary cursor-pointer"
+          >
+            <Pencil className="size-4" />
+          </button>
+        }
+      />
+      <AlertDialogContent size="sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Edit project</AlertDialogTitle>
+          <AlertDialogDescription>
+            Update the project name or description.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-project-name">Name</Label>
+              <Input
+                id="edit-project-name"
+                placeholder="Project name"
+                aria-invalid={!!errors.name}
+                {...register("name")}
+              />
+              {errors.name && (
+                <p className="text-[0.8rem] font-medium text-destructive">
+                  {errors.name.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-project-description">
+                Description{" "}
+                <span className="text-muted-foreground">(optional)</span>
+              </Label>
+              <Input
+                id="edit-project-description"
+                placeholder="Brief description of the project"
+                aria-invalid={!!errors.description}
+                {...register("description")}
+              />
+              {errors.description && (
+                <p className="text-[0.8rem] font-medium text-destructive">
+                  {errors.description.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <AlertDialogFooter className="mt-4">
+            <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              type="submit"
+              disabled={isSubmitting || isPending}
+              className="cursor-pointer"
+            >
+              {isSubmitting || isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Saving…
+                </>
+              ) : (
+                "Save changes"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 function ProjectsList({ workspaceId, isOwner }: { workspaceId: string; isOwner: boolean }) {
   const { data: projects, isLoading } = useQuery({
     queryKey: ["projects", workspaceId],
@@ -347,6 +518,7 @@ function ProjectsList({ workspaceId, isOwner }: { workspaceId: string; isOwner: 
   });
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<string | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const { mutate: handleDelete, isPending: isDeleting } = useMutation({
@@ -436,53 +608,66 @@ function ProjectsList({ workspaceId, isOwner }: { workspaceId: string; isOwner: 
                 </div>
 
                 {isOwner && (
-                  <AlertDialog
-                    open={deleteDialogOpen === project.id}
-                    onOpenChange={(open) =>
-                      setDeleteDialogOpen(open ? project.id : null)
-                    }
-                  >
-                    <AlertDialogTrigger
-                      render={
-                        <button
-                          title="Delete project"
-                          className="ml-3 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive cursor-pointer"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
+                  <>
+                    {/* ── Edit dialog ── */}
+                    <EditProjectDialog
+                      workspaceId={workspaceId}
+                      project={project}
+                      open={editDialogOpen === project.id}
+                      onOpenChange={(open) =>
+                        setEditDialogOpen(open ? project.id : null)
                       }
                     />
-                    <AlertDialogContent size="sm">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete project</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Are you sure you want to delete{" "}
-                          <strong>{project.name}</strong>?
-                          This action cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel type="button">
-                          Cancel
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                          variant="destructive"
-                          disabled={isDeleting}
-                          onClick={() => handleDelete(project.id)}
-                          className="cursor-pointer"
-                        >
-                          {isDeleting ? (
-                            <>
-                              <Loader2 className="size-4 animate-spin" />
-                              Deleting…
-                            </>
-                          ) : (
-                            "Delete"
-                          )}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+
+                    {/* ── Delete button ── */}
+                    <AlertDialog
+                      open={deleteDialogOpen === project.id}
+                      onOpenChange={(open) =>
+                        setDeleteDialogOpen(open ? project.id : null)
+                      }
+                    >
+                      <AlertDialogTrigger
+                        render={
+                          <button
+                            title="Delete project"
+                            className="ml-3 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        }
+                      />
+                      <AlertDialogContent size="sm">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete project</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to delete{" "}
+                            <strong>{project.name}</strong>?
+                            This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel type="button">
+                            Cancel
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            variant="destructive"
+                            disabled={isDeleting}
+                            onClick={() => handleDelete(project.id)}
+                            className="cursor-pointer"
+                          >
+                            {isDeleting ? (
+                              <>
+                                <Loader2 className="size-4 animate-spin" />
+                                Deleting…
+                              </>
+                            ) : (
+                              "Delete"
+                            )}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </>
                 )}
               </div>
             ))}

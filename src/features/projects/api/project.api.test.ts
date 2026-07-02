@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api } from "@/lib/axios";
-import { createProject, deleteProject, getProjects } from "./project.api";
+import { createProject, deleteProject, getProjects, updateProject } from "./project.api";
 
 vi.mock("@/lib/axios", () => ({
   api: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
     delete: vi.fn(),
   },
 }));
@@ -98,6 +99,53 @@ describe("createProject", () => {
 
     await expect(
       createProject(WORKSPACE_ID, { name: "Web App" }),
+    ).rejects.toThrow("Forbidden");
+  });
+});
+
+describe("updateProject", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("calls PATCH /workspaces/{workspaceId}/projects/{projectId} with name only", async () => {
+    vi.mocked(api.patch).mockResolvedValueOnce({
+      data: { success: true, message: "Updated", data: MOCK_PROJECT },
+    });
+
+    const result = await updateProject(WORKSPACE_ID, "proj-1", {
+      name: "Renamed",
+    });
+
+    expect(api.patch).toHaveBeenCalledWith(
+      "/workspaces/ws-1/projects/proj-1",
+      { name: "Renamed" },
+    );
+    expect(result).toEqual(MOCK_PROJECT);
+  });
+
+  it("calls PATCH with name and description when provided", async () => {
+    vi.mocked(api.patch).mockResolvedValueOnce({
+      data: { success: true, message: "Updated", data: MOCK_PROJECT },
+    });
+
+    const result = await updateProject(WORKSPACE_ID, "proj-1", {
+      name: "Renamed",
+      description: "Updated description",
+    });
+
+    expect(api.patch).toHaveBeenCalledWith(
+      "/workspaces/ws-1/projects/proj-1",
+      { name: "Renamed", description: "Updated description" },
+    );
+    expect(result).toEqual(MOCK_PROJECT);
+  });
+
+  it("throws on API error", async () => {
+    vi.mocked(api.patch).mockRejectedValueOnce(new Error("Forbidden"));
+
+    await expect(
+      updateProject(WORKSPACE_ID, "proj-1", { name: "Renamed" }),
     ).rejects.toThrow("Forbidden");
   });
 });

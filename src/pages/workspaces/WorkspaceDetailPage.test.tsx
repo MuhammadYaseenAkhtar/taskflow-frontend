@@ -23,9 +23,10 @@ vi.mock("@/features/projects/api/project.api", () => ({
   getProjects: vi.fn(),
   deleteProject: vi.fn(),
   createProject: vi.fn(),
+  updateProject: vi.fn(),
 }));
 
-import { deleteProject, getProjects } from "@/features/projects/api/project.api";
+import { deleteProject, getProjects, updateProject, type ProjectItem } from "@/features/projects/api/project.api";
 
 vi.mock("@/pages/dashboard/DashboardNavbar", () => ({
   DashboardNavbar: () => <div data-testid="navbar" />,
@@ -950,6 +951,414 @@ describe("WorkspaceDetailPage", () => {
 
       await waitFor(() => {
         expect(deleteProject).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe("project edit", () => {
+    const MOCK_PROJECTS = [
+      {
+        id: "proj-1",
+        name: "Web App",
+        description: "Main web application",
+        workspaceId: "ws-1",
+        createdById: "user-1",
+        createdAt: "2025-06-01T00:00:00Z",
+        updatedAt: "2025-06-01T00:00:00Z",
+      },
+      {
+        id: "proj-2",
+        name: "Mobile App",
+        description: null,
+        workspaceId: "ws-1",
+        createdById: "user-1",
+        createdAt: "2025-06-15T00:00:00Z",
+        updatedAt: "2025-06-15T00:00:00Z",
+      },
+    ];
+
+    async function goToProjects() {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: /^projects$/i }));
+      return user;
+    }
+
+    beforeEach(() => {
+      vi.mocked(getProjects).mockResolvedValue(MOCK_PROJECTS);
+    });
+
+    it("shows an edit button on each project card for owner", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      expect(editButtons).toHaveLength(2);
+    });
+
+    it("does NOT show edit buttons for member workspace", async () => {
+      vi.mocked(getWorkspace).mockResolvedValue(MOCK_MEMBER_WORKSPACE);
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Beta" });
+      await goToProjects();
+
+      await screen.findByText("Web App");
+
+      expect(
+        screen.queryByTitle("Edit project"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("opens a dialog with pre-filled name and description", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      expect(await screen.findByText("Edit project")).toBeInTheDocument();
+      expect(
+        screen.getByDisplayValue("Web App"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByDisplayValue("Main web application"),
+      ).toBeInTheDocument();
+    });
+
+    it("shows description as empty if project has no description", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[0]);
+
+      await screen.findByText("Edit project");
+
+      const descInput = screen.getByLabelText(/description/i);
+      expect(descInput).toHaveValue("");
+    });
+
+    it("shows Save changes and Cancel buttons in the dialog", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      expect(
+        screen.getByRole("button", { name: /save changes/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^cancel$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows validation error for empty name", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const nameInput = screen.getByLabelText(/^name$/i);
+      await user.clear(nameInput);
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      expect(
+        await screen.findByText("Name must be at least 2 characters"),
+      ).toBeInTheDocument();
+
+      expect(updateProject).not.toHaveBeenCalled();
+    });
+
+    it("shows validation error for short description", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const descInput = screen.getByLabelText(/description/i);
+      await user.clear(descInput);
+      await user.type(descInput, "ab");
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      expect(
+        await screen.findByText("Description must be at least 3 characters"),
+      ).toBeInTheDocument();
+
+      expect(updateProject).not.toHaveBeenCalled();
+    });
+
+    it("calls updateProject with workspaceId, projectId, name, and description on save", async () => {
+      vi.mocked(updateProject).mockResolvedValueOnce({
+        id: "proj-1",
+        name: "Web App V2",
+        description: "Updated description",
+        workspaceId: "ws-1",
+        createdById: "user-1",
+        createdAt: "2025-06-01T00:00:00Z",
+        updatedAt: "2025-06-02T00:00:00Z",
+      } as never);
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      // Click edit on "Web App" (second after sort)
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const nameInput = screen.getByLabelText(/^name$/i);
+      await user.clear(nameInput);
+      await user.type(nameInput, "Web App V2");
+
+      const descInput = screen.getByLabelText(/description/i);
+      await user.clear(descInput);
+      await user.type(descInput, "Updated description");
+
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      await waitFor(() => {
+        expect(updateProject).toHaveBeenCalledWith("ws-1", "proj-1", {
+          name: "Web App V2",
+          description: "Updated description",
+        });
+      });
+    });
+
+    it("shows loading spinner while saving", async () => {
+      let resolvePromise!: (value: ProjectItem) => void;
+      vi.mocked(updateProject).mockImplementationOnce(
+        () =>
+          new Promise<ProjectItem>((resolve) => {
+            resolvePromise = resolve;
+          }),
+      );
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const nameInput = screen.getByLabelText(/^name$/i);
+      await user.clear(nameInput);
+      await user.type(nameInput, "New Name");
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: /saving/i }),
+        ).toBeDisabled();
+      });
+
+      resolvePromise({
+        id: "proj-1",
+        name: "New Name",
+        description: null,
+        workspaceId: "ws-1",
+        createdById: "user-1",
+        createdAt: "2025-06-01T00:00:00Z",
+        updatedAt: "2025-06-02T00:00:00Z",
+      });
+    });
+
+    it("closes the dialog on successful save", async () => {
+      vi.mocked(updateProject).mockResolvedValueOnce({
+        id: "proj-1",
+        name: "Renamed",
+        description: null,
+        workspaceId: "ws-1",
+        createdById: "user-1",
+        createdAt: "2025-06-01T00:00:00Z",
+        updatedAt: "2025-06-02T00:00:00Z",
+      } as never);
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const nameInput = screen.getByLabelText(/^name$/i);
+      await user.clear(nameInput);
+      await user.type(nameInput, "Renamed");
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText("Edit project"),
+        ).not.toBeInTheDocument();
+      });
+    });
+
+    it("closes the dialog without calling the API when Cancel is clicked", async () => {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText("Edit project"),
+        ).not.toBeInTheDocument();
+      });
+
+      expect(updateProject).not.toHaveBeenCalled();
+    });
+
+    it("shows a 422 field-level error for name", async () => {
+      vi.mocked(updateProject).mockRejectedValueOnce(
+        new ApiError("Validation failed", 422, {
+          errors: [{ path: "name", message: "Name contains invalid characters" }],
+        }),
+      );
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const nameInput = screen.getByLabelText(/^name$/i);
+      await user.clear(nameInput);
+      await user.type(nameInput, "Updated");
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      expect(
+        await screen.findByText("Name contains invalid characters"),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a 422 field-level error for description", async () => {
+      vi.mocked(updateProject).mockRejectedValueOnce(
+        new ApiError("Validation failed", 422, {
+          errors: [{ path: "description", message: "Description is too long" }],
+        }),
+      );
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const nameInput = screen.getByLabelText(/^name$/i);
+      await user.clear(nameInput);
+      await user.type(nameInput, "Updated");
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      expect(
+        await screen.findByText("Description is too long"),
+      ).toBeInTheDocument();
+    });
+
+    it("calls the API on 422 non-field error and shows a toast", async () => {
+      vi.mocked(updateProject).mockRejectedValueOnce(
+        new ApiError("Server error", 422, null),
+      );
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const nameInput = screen.getByLabelText(/^name$/i);
+      await user.clear(nameInput);
+      await user.type(nameInput, "Updated");
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      await waitFor(() => {
+        expect(updateProject).toHaveBeenCalled();
+      });
+    });
+
+    it("shows a generic toast for unexpected errors", async () => {
+      vi.mocked(updateProject).mockRejectedValueOnce(
+        new Error("Network failure"),
+      );
+
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha" });
+      const user = await goToProjects();
+
+      await screen.findByText("Web App");
+
+      const editButtons = await screen.findAllByTitle("Edit project");
+      await user.click(editButtons[1]);
+
+      await screen.findByText("Edit project");
+
+      const nameInput = screen.getByLabelText(/^name$/i);
+      await user.clear(nameInput);
+      await user.type(nameInput, "Updated");
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+      await waitFor(() => {
+        expect(updateProject).toHaveBeenCalled();
       });
     });
   });
