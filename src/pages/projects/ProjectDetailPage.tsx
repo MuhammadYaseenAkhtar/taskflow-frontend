@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api-error";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { getProject } from "@/features/projects/api/project.api";
+import { ProjectMembersSection } from "@/features/projectMembers/components/ProjectMembersSection";
 
 function ProjectDetailPage() {
   const navigate = useNavigate();
@@ -73,29 +74,38 @@ function ProjectDetailPage() {
         )}
 
         {project && (
-          <div className="flex items-start gap-4">
-            <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 shrink-0">
-              <Building2 className="size-6 text-primary" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-                {project.name}
-              </h1>
-              {project.description && (
-                <p className="text-muted-foreground mt-1.5 text-sm">
-                  {project.description}
+          <>
+            <div className="flex items-start gap-4">
+              <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 shrink-0">
+                <Building2 className="size-6 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+                  {project.name}
+                </h1>
+                {project.description && (
+                  <p className="text-muted-foreground mt-1.5 text-sm">
+                    {project.description}
+                  </p>
+                )}
+                <p className="text-muted-foreground mt-3 text-xs">
+                  Created{" "}
+                  {new Date(project.createdAt).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
                 </p>
-              )}
-              <p className="text-muted-foreground mt-3 text-xs">
-                Created{" "}
-                {new Date(project.createdAt).toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-              </p>
+              </div>
             </div>
-          </div>
+
+            <div className="mt-10">
+              <ProjectMembersSection
+                workspaceId={workspaceId!}
+                projectId={projectId!}
+              />
+            </div>
+          </>
         )}
       </main>
     </div>
