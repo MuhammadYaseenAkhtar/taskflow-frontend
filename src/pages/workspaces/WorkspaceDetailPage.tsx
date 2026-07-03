@@ -9,7 +9,7 @@ import { StatCard } from "@/features/dashboard/components/StatCard";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -596,7 +596,10 @@ function ProjectsList({ workspaceId, isOwner }: { workspaceId: string; isOwner: 
                 key={project.id}
                 className="flex items-center justify-between rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10 transition-shadow duration-200 hover:ring-foreground/20 sm:px-5"
               >
-                <div className="min-w-0 flex-1">
+                <Link
+                  to={`/workspaces/${workspaceId}/projects/${project.id}`}
+                  className="min-w-0 flex-1"
+                >
                   <p className="truncate text-sm font-medium">
                     {project.name}
                   </p>
@@ -605,7 +608,7 @@ function ProjectsList({ workspaceId, isOwner }: { workspaceId: string; isOwner: 
                       {project.description}
                     </p>
                   )}
-                </div>
+                </Link>
 
                 {isOwner && (
                   <>
@@ -731,9 +734,13 @@ function WorkspaceDetailPage() {
         <main className="flex flex-1 items-center justify-center">
           <div className="text-center">
             <p className="text-sm text-destructive">
-              {error instanceof Error
-                ? error.message
-                : "Failed to load workspace"}
+              {error instanceof ApiError && error.status === 404
+                ? "Workspace not found"
+                : error instanceof ApiError && error.status === 422
+                  ? "Invalid workspace ID"
+                  : error instanceof Error
+                    ? error.message
+                    : "Failed to load workspace"}
             </p>
             <Button
               variant="outline"

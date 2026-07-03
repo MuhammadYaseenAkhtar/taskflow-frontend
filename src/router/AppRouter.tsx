@@ -5,6 +5,7 @@ import RegisterPage from "@/pages/auth/RegisterPage";
 import DashboardPage from "@/pages/dashboard/DashboardPage";
 import SettingsPage from "@/pages/settings/SettingsPage";
 import WorkspaceDetailPage from "@/pages/workspaces/WorkspaceDetailPage";
+import ProjectDetailPage from "@/pages/projects/ProjectDetailPage";
 import AcceptInvitePage from "@/pages/invite/AcceptInvitePage";
 import NotFoundPage from "@/pages/NotFound";
 import ProtectedRoute from "@/router/ProtectedRoute";
@@ -56,6 +57,14 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <WorkspaceDetailPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/workspaces/:workspaceId/projects/:projectId",
+    element: (
+      <ProtectedRoute>
+        <ProjectDetailPage />
       </ProtectedRoute>
     ),
   },

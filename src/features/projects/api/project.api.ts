@@ -57,6 +57,21 @@ export async function getProjects(
 }
 
 /**
+ * Get a single project by ID.
+ *
+ * Calls GET /workspaces/{workspaceId}/projects/{projectId}.
+ */
+export async function getProject(
+  workspaceId: string,
+  projectId: string,
+): Promise<ProjectItem> {
+  const { data } = await api.get<CreateProjectApiResponse>(
+    `/workspaces/${workspaceId}/projects/${projectId}`,
+  );
+  return data.data;
+}
+
+/**
  * Update a project's name and/or description.
  *
  * Calls PATCH /workspaces/{workspaceId}/projects/{projectId}.
