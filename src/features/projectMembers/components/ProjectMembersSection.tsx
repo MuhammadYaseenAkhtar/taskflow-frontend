@@ -1,7 +1,19 @@
 import { useState } from "react";
-import { Users, UserPlus } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { Loader2, Trash2, Users, UserPlus, X } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { AssignProjectMemberDialog } from "@/features/projectMembers/components/AssignProjectMemberDialog";
 import {
   Card,
@@ -13,7 +25,8 @@ import {
 import { ApiError } from "@/lib/api-error";
 import { getInitials } from "@/lib/utils";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { getProjectMembers } from "@/features/projectMembers/api/projectMembers.api";
+import { getProjectMembers, removeProjectMember } from "@/features/projectMembers/api/projectMembers.api";
+import type { ProjectMemberItem } from "@/features/projectMembers/schemas/projectMembers.schemas";
 
 /** Placeholder skeleton rows for the loading state. */
 const SKELETON_ROWS = 3;
@@ -37,7 +50,32 @@ export function ProjectMembersSection({
   isOwner,
 }: ProjectMembersSectionProps) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [assignOpen, setAssignOpen] = useState(false);
+  const [memberToRemove, setMemberToRemove] = useState<ProjectMemberItem | null>(null);
+
+  const { mutate: removeMutate, isPending: isRemoving } = useMutation({
+    mutationFn: (userId: string) =>
+      removeProjectMember(workspaceId, projectId, userId),
+    onSuccess: () => {
+      toast.success("Member removed from project.");
+      queryClient.invalidateQueries({
+        queryKey: ["projectMembers", workspaceId, projectId],
+      });
+      setMemberToRemove(null);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        toast.error(err.message);
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    },
+  });
+
+  const handleRemove = (userId: string) => {
+    removeMutate(userId);
+  };
 
   const { data: members, isLoading, isError, error } = useQuery({
     queryKey: ["projectMembers", workspaceId, projectId],
@@ -254,10 +292,75 @@ export function ProjectMembersSection({
                       </p>
                     </div>
                   </div>
+
+                  {isOwner && !isSelf && (
+                    <button
+                      type="button"
+                      onClick={() => setMemberToRemove(member)}
+                      className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                      title="Remove member"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  )}
                 </div>
               );
             })}
           </div>
+
+          {/* ── Remove member confirmation dialog ── */}
+          <AlertDialog
+            open={!!memberToRemove}
+            onOpenChange={(open) => {
+              if (!open) setMemberToRemove(null);
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                  <Trash2 className="size-5" />
+                </AlertDialogMedia>
+                <AlertDialogTitle>Remove member</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to remove{" "}
+                  <strong>{memberToRemove?.name}</strong> from this project?
+                  This will also unassign any tasks they were working on.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="cursor-pointer" type="button">
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  disabled={isRemoving}
+                  onClick={() => {
+                    if (memberToRemove) handleRemove(memberToRemove.id);
+                  }}
+                  className="cursor-pointer"
+                >
+                  {isRemoving ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      Removing…
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="size-4" />
+                      Remove
+                    </>
+                  )}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          {/* ── Non-owner restricted message ── */}
+          {!isOwner && (
+            <p className="mt-4 text-xs text-muted-foreground text-center">
+              Only workspace owners can remove members.
+            </p>
+          )}
         </CardContent>
         </Card>
         <AssignProjectMemberDialog

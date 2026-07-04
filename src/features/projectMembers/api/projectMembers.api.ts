@@ -48,3 +48,19 @@ export async function assignProjectMember(
   );
   return data.data;
 }
+
+/**
+ * Remove a member from a project.
+ *
+ * Calls DELETE /workspaces/{workspaceId}/projects/{projectId}/members/{userId}.
+ * Requires OWNER role on the workspace.
+ */
+export async function removeProjectMember(
+  workspaceId: string,
+  projectId: string,
+  userId: string,
+): Promise<void> {
+  await api.delete(
+    `/workspaces/${workspaceId}/projects/${projectId}/members/${userId}`,
+  );
+}
