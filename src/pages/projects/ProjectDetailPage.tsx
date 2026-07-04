@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api-error";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { getProject } from "@/features/projects/api/project.api";
 import { ProjectMembersSection } from "@/features/projectMembers/components/ProjectMembersSection";
+import { getWorkspace } from "@/features/workspaces/api/workspace.api";
 
 function ProjectDetailPage() {
   const navigate = useNavigate();
@@ -23,6 +24,12 @@ function ProjectDetailPage() {
     queryKey: ["project", workspaceId, projectId],
     queryFn: () => getProject(workspaceId!, projectId!),
     enabled: !!workspaceId && !!projectId,
+  });
+
+  const { data: workspace } = useQuery({
+    queryKey: ["workspaces", workspaceId],
+    queryFn: () => getWorkspace(workspaceId!),
+    enabled: !!workspaceId,
   });
 
   return (
@@ -103,6 +110,7 @@ function ProjectDetailPage() {
               <ProjectMembersSection
                 workspaceId={workspaceId!}
                 projectId={projectId!}
+                isOwner={workspace?.role === "OWNER"}
               />
             </div>
           </>

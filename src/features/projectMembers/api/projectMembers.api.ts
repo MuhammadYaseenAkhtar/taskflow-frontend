@@ -8,6 +8,13 @@ interface ListProjectMembersApiResponse {
   data: ProjectMemberItem[];
 }
 
+/** Shape of the assign project member API response. */
+interface AssignProjectMemberApiResponse {
+  success: boolean;
+  message: string;
+  data: ProjectMemberItem;
+}
+
 /**
  * Fetch all members assigned to a project.
  *
@@ -19,6 +26,25 @@ export async function getProjectMembers(
 ): Promise<ProjectMemberItem[]> {
   const { data } = await api.get<ListProjectMembersApiResponse>(
     `/workspaces/${workspaceId}/projects/${projectId}/members`,
+  );
+  return data.data;
+}
+
+/**
+ * Assign a workspace member to a project.
+ *
+ * Calls POST /workspaces/{workspaceId}/projects/{projectId}/members.
+ * Requires OWNER role on the workspace.
+ * Returns the created project member record.
+ */
+export async function assignProjectMember(
+  workspaceId: string,
+  projectId: string,
+  userId: string,
+): Promise<ProjectMemberItem> {
+  const { data } = await api.post<AssignProjectMemberApiResponse>(
+    `/workspaces/${workspaceId}/projects/${projectId}/members`,
+    { userId },
   );
   return data.data;
 }
