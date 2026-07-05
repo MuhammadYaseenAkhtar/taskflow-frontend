@@ -4,8 +4,10 @@ import {
   CheckCircle2,
   Circle,
   ListTodo,
+  X,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router";
 import {
   Card,
   CardContent,
@@ -13,11 +15,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ApiError } from "@/lib/api-error";
 import { getInitials } from "@/lib/utils";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getProjectMembers } from "@/features/projectMembers/api/projectMembers.api";
-import { getTasks } from "@/features/tasks/api/tasks.api";
+import { getTasks, type TaskFilters } from "@/features/tasks/api/tasks.api";
 import { CreateTaskDialog } from "@/features/tasks/components/CreateTaskDialog";
 import { EditTaskDialog } from "@/features/tasks/components/EditTaskDialog";
 import type { TaskItem, TaskPriority, TaskStatus } from "@/features/tasks/schemas/tasks.schemas";
@@ -99,8 +109,50 @@ export function TasksSection({
 }: TasksSectionProps) {
   const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
 
+  // ── Filter state (synced to URL search params) ──
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = searchParams.get("status") ?? "";
+  const priorityFilter = searchParams.get("priority") ?? "";
+  const assigneeFilter = searchParams.get("assignee") ?? "";
+
+  /** Update a single URL search param (deletes it when value is empty). */
+  const setFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   const { user } = useAuth();
   const currentUserId = user?.id;
+
+  // Resolve the assignee filter to an actual user ID for the API.
+  // "__me__" is a sentinel that maps to the current authenticated user.
+  const resolvedAssigneeId =
+    assigneeFilter === "__me__"
+      ? currentUserId
+      : assigneeFilter || undefined;
+
+  const filters: TaskFilters = {
+    ...(statusFilter && { status: statusFilter as TaskFilters["status"] }),
+    ...(priorityFilter && {
+      priority: priorityFilter as TaskFilters["priority"],
+    }),
+    ...(resolvedAssigneeId && { assigneeId: resolvedAssigneeId }),
+  };
+
+  const hasActiveFilters = !!statusFilter || !!priorityFilter || !!assigneeFilter;
+
+  const clearFilters = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("status");
+    next.delete("priority");
+    next.delete("assignee");
+    setSearchParams(next, { replace: true });
+  };
 
   const {
     data: tasks,
@@ -108,8 +160,15 @@ export function TasksSection({
     isError,
     error,
   } = useQuery<TaskItem[]>({
-    queryKey: ["tasks", workspaceId, projectId],
-    queryFn: () => getTasks(workspaceId, projectId),
+    queryKey: [
+      "tasks",
+      workspaceId,
+      projectId,
+      statusFilter || "all",
+      priorityFilter || "all",
+      assigneeFilter || "all",
+    ],
+    queryFn: () => getTasks(workspaceId, projectId, filters),
     enabled: !!workspaceId && !!projectId,
   });
 
@@ -122,6 +181,77 @@ export function TasksSection({
 
   const memberById = new Map(
     (projectMembers ?? []).map((m) => [m.id, m]),
+  );
+
+  /** Shared filter bar rendered inside the card (above task rows). */
+  const filterBar = (
+    <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-4">
+      {/* Status filter */}
+      <Select
+        value={statusFilter}
+        onValueChange={(v) => setFilter("status", v)}
+      >
+        <SelectTrigger className="h-8 w-[130px] text-xs">
+          <SelectValue placeholder="All statuses" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">All statuses</SelectItem>
+          <SelectItem value="TODO">Todo</SelectItem>
+          <SelectItem value="IN_PROGRESS">In progress</SelectItem>
+          <SelectItem value="DONE">Done</SelectItem>
+          <SelectItem value="CANCELLED">Cancelled</SelectItem>
+        </SelectContent>
+      </Select>
+
+      {/* Priority filter */}
+      <Select
+        value={priorityFilter}
+        onValueChange={(v) => setFilter("priority", v)}
+      >
+        <SelectTrigger className="h-8 w-[130px] text-xs">
+          <SelectValue placeholder="All priorities" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">All priorities</SelectItem>
+          <SelectItem value="LOW">Low</SelectItem>
+          <SelectItem value="MEDIUM">Medium</SelectItem>
+          <SelectItem value="HIGH">High</SelectItem>
+        </SelectContent>
+      </Select>
+
+      {/* Assignee filter — person-specific dropdown */}
+      <Select
+        value={assigneeFilter}
+        onValueChange={(v) => setFilter("assignee", v)}
+      >
+        <SelectTrigger className="h-8 w-[150px] text-xs">
+          <SelectValue placeholder="Any assignee" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">Any assignee</SelectItem>
+          <SelectItem value="__me__">Assigned to me</SelectItem>
+          {projectMembers?.map((m) => (
+            <SelectItem key={m.id} value={m.id}>
+              {m.name}
+              {m.id === currentUserId && " (you)"}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {/* Clear filters */}
+      {hasActiveFilters && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={clearFilters}
+          className="h-8 text-xs text-muted-foreground"
+        >
+          <X className="mr-1 size-3" />
+          Clear
+        </Button>
+      )}
+    </div>
   );
 
   const taskCount = tasks?.length ?? 0;
@@ -212,7 +342,7 @@ export function TasksSection({
     );
   }
 
-  // ── Empty state ──
+  // ── Empty / no-results state ──
   if (!tasks || tasks.length === 0) {
     return (
       <>
@@ -230,16 +360,31 @@ export function TasksSection({
             </div>
           </CardHeader>
           <CardContent>
+            {hasActiveFilters && filterBar}
             <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center">
               <ListTodo className="size-8 text-muted-foreground/50" />
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  No tasks yet
+                  {hasActiveFilters
+                    ? "No tasks match your filters"
+                    : "No tasks yet"}
                 </p>
                 <p className="text-muted-foreground mt-0.5 text-xs">
-                  Tasks will appear here once they are created.
+                  {hasActiveFilters
+                    ? "Try adjusting or clearing the filters above."
+                    : "Tasks will appear here once they are created."}
                 </p>
               </div>
+              {hasActiveFilters && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="mt-1 text-xs"
+                >
+                  Clear filters
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -266,6 +411,7 @@ export function TasksSection({
           </div>
         </CardHeader>
         <CardContent>
+          {filterBar}
           <div className="space-y-1">
             {tasks.map((task) => {
               const statusCfg = STATUS_CONFIG[task.status];
@@ -338,6 +484,7 @@ export function TasksSection({
                             {getInitials(assignee.name)}
                           </span>
                           {assignee.name}
+                          {assignee.id === currentUserId && " (you)"}
                         </span>
                       )}
 

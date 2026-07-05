@@ -17,19 +17,31 @@ interface GetTasksApiResponse {
   meta?: PaginationMeta;
 }
 
+/** Optional query params for filtering the task list server-side. */
+export interface TaskFilters {
+  status?: "TODO" | "IN_PROGRESS" | "DONE" | "CANCELLED";
+  priority?: "LOW" | "MEDIUM" | "HIGH";
+  assigneeId?: string;
+  page?: number;
+  limit?: number;
+}
+
 /**
  * Fetch all tasks for a project.
  *
  * Calls GET /workspaces/{workspaceId}/projects/{projectId}/tasks.
+ * Accepts optional `filters` to narrow results server-side.
  * Returns the task array (the caller can inspect `meta` for pagination
  * if needed via the returned response wrapper).
  */
 export async function getTasks(
   workspaceId: string,
   projectId: string,
+  filters?: TaskFilters,
 ): Promise<TaskItem[]> {
   const { data } = await api.get<GetTasksApiResponse>(
     `/workspaces/${workspaceId}/projects/${projectId}/tasks`,
+    { params: filters },
   );
   return data.data;
 }
