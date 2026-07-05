@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from "react";
 import {
   Calendar,
   CheckCircle2,
@@ -14,9 +15,11 @@ import {
 } from "@/components/ui/card";
 import { ApiError } from "@/lib/api-error";
 import { getInitials } from "@/lib/utils";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getProjectMembers } from "@/features/projectMembers/api/projectMembers.api";
 import { getTasks } from "@/features/tasks/api/tasks.api";
 import { CreateTaskDialog } from "@/features/tasks/components/CreateTaskDialog";
+import { EditTaskDialog } from "@/features/tasks/components/EditTaskDialog";
 import type { TaskItem, TaskPriority, TaskStatus } from "@/features/tasks/schemas/tasks.schemas";
 
 /** Placeholder skeleton rows for the loading state. */
@@ -94,6 +97,11 @@ export function TasksSection({
   projectId,
   isOwner,
 }: TasksSectionProps) {
+  const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
+
+  const { user } = useAuth();
+  const currentUserId = user?.id;
+
   const {
     data: tasks,
     isLoading,
@@ -131,9 +139,7 @@ export function TasksSection({
         )}
       </h2>
 
-      {isOwner && (
-        <CreateTaskDialog workspaceId={workspaceId} projectId={projectId} />
-      )}
+      <CreateTaskDialog workspaceId={workspaceId} projectId={projectId} />
     </div>
   );
 
@@ -268,91 +274,124 @@ export function TasksSection({
                 ? memberById.get(task.assigneeId)
                 : null;
 
-              return (
-                <div
-                  key={task.id}
-                  className="group flex items-center justify-between rounded-lg px-3 py-2.5 ring-1 ring-foreground/5 transition-shadow duration-200 hover:ring-foreground/10"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    {/* Status icon */}
-                    <div
-                      className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-                        task.status === "DONE"
-                          ? "bg-green-100 dark:bg-green-900/30"
-                          : task.status === "CANCELLED"
-                            ? "bg-muted"
-                            : "bg-primary/10"
+              const canEdit =
+                isOwner ||
+                task.createdById === currentUserId ||
+                task.assigneeId === currentUserId;
+
+              const rowContent: ReactNode = (
+                <div className="flex min-w-0 items-center gap-3">
+                  {/* Status icon */}
+                  <div
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+                      task.status === "DONE"
+                        ? "bg-green-100 dark:bg-green-900/30"
+                        : task.status === "CANCELLED"
+                          ? "bg-muted"
+                          : "bg-primary/10"
+                    }`}
+                  >
+                    {task.status === "DONE" ? (
+                      <CheckCircle2 className="size-4 text-green-600 dark:text-green-400" />
+                    ) : task.status === "CANCELLED" ? (
+                      <Circle className="size-4 text-muted-foreground/50" />
+                    ) : (
+                      <Circle className="size-4 text-primary" />
+                    )}
+                  </div>
+
+                  {/* Title + meta row */}
+                  <div className="min-w-0">
+                    <p
+                      className={`truncate text-sm font-medium ${
+                        task.status === "CANCELLED"
+                          ? "text-muted-foreground line-through"
+                          : task.status === "DONE"
+                            ? "text-muted-foreground"
+                            : "text-foreground"
                       }`}
                     >
-                      {task.status === "DONE" ? (
-                        <CheckCircle2 className="size-4 text-green-600 dark:text-green-400" />
-                      ) : task.status === "CANCELLED" ? (
-                        <Circle className="size-4 text-muted-foreground/50" />
-                      ) : (
-                        <Circle className="size-4 text-primary" />
+                      {task.title}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      {/* Status badge */}
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${statusCfg.color}`}
+                      >
+                        <span
+                          className={`size-1.5 rounded-full ${statusCfg.dotBg}`}
+                        />
+                        {statusCfg.label}
+                      </span>
+
+                      {/* Priority badge */}
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${priorityCfg.color}`}
+                      >
+                        {priorityCfg.label}
+                      </span>
+
+                      {/* Assignee */}
+                      {assignee && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <span className="flex size-4 items-center justify-center rounded-full bg-muted text-[9px] font-medium text-muted-foreground">
+                            {getInitials(assignee.name)}
+                          </span>
+                          {assignee.name}
+                        </span>
+                      )}
+
+                      {/* Due date */}
+                      {task.dueDate && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <Calendar className="size-3" />
+                          {new Date(task.dueDate).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </span>
                       )}
                     </div>
-
-                    {/* Title + meta row */}
-                    <div className="min-w-0">
-                      <p
-                        className={`truncate text-sm font-medium ${
-                          task.status === "CANCELLED"
-                            ? "text-muted-foreground line-through"
-                            : task.status === "DONE"
-                              ? "text-muted-foreground"
-                              : "text-foreground"
-                        }`}
-                      >
-                        {task.title}
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2">
-                        {/* Status badge */}
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${statusCfg.color}`}
-                        >
-                          <span
-                            className={`size-1.5 rounded-full ${statusCfg.dotBg}`}
-                          />
-                          {statusCfg.label}
-                        </span>
-
-                        {/* Priority badge */}
-                        <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${priorityCfg.color}`}
-                        >
-                          {priorityCfg.label}
-                        </span>
-
-                        {/* Assignee */}
-                        {assignee && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                            <span className="flex size-4 items-center justify-center rounded-full bg-muted text-[9px] font-medium text-muted-foreground">
-                              {getInitials(assignee.name)}
-                            </span>
-                            {assignee.name}
-                          </span>
-                        )}
-
-                        {/* Due date */}
-                        {task.dueDate && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                            <Calendar className="size-3" />
-                            {new Date(task.dueDate).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    </div>
                   </div>
+                </div>
+              );
+
+              return canEdit ? (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => setSelectedTask(task)}
+                  className="group flex w-full items-center justify-between rounded-lg px-3 py-2.5 ring-1 ring-foreground/5 transition-shadow duration-200 hover:ring-foreground/10 cursor-pointer text-left"
+                >
+                  {rowContent}
+                </button>
+              ) : (
+                <div
+                  key={task.id}
+                  className="group flex w-full items-center justify-between rounded-lg px-3 py-2.5 ring-1 ring-foreground/5 text-left"
+                >
+                  {rowContent}
                 </div>
               );
             })}
           </div>
         </CardContent>
       </Card>
+
+      {/* ── Edit task dialog ── */}
+      {selectedTask && currentUserId && (
+        <EditTaskDialog
+          task={selectedTask}
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setSelectedTask(null);
+          }}
+          workspaceId={workspaceId}
+          projectId={projectId}
+          currentUserId={currentUserId}
+          isOwner={isOwner}
+        />
+      )}
     </>
   );
 }

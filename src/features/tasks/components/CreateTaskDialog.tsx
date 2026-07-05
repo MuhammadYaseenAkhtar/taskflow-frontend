@@ -151,7 +151,7 @@ export function CreateTaskDialog({
       </Button>
 
       <AlertDialog open={open} onOpenChange={handleOpenChange}>
-        <AlertDialogContent size="sm">
+        <AlertDialogContent size="sm" className="max-h-[90vh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle>Create task</AlertDialogTitle>
             <AlertDialogDescription>
@@ -159,7 +159,7 @@ export function CreateTaskDialog({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div className="space-y-4">
               {/* ── Title ── */}
               <div className="space-y-2">
@@ -278,7 +278,7 @@ export function CreateTaskDialog({
               </div>
             </div>
 
-            <AlertDialogFooter className="mt-4">
+            <AlertDialogFooter>
               <AlertDialogCancel className="cursor-pointer" type="button">
                 Cancel
               </AlertDialogCancel>

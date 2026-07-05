@@ -74,3 +74,46 @@ export async function createTask(
   );
   return data.data;
 }
+
+// ── Update ──
+
+/** Shape of the update task API response. */
+interface UpdateTaskApiResponse {
+  success: boolean;
+  message: string;
+  data: TaskItem;
+}
+
+/**
+ * Payload for updating a task.
+ *
+ * Empty-string fields should be converted to `null` or `undefined`
+ * by the mutation layer before calling this function.
+ */
+export interface UpdateTaskPayload {
+  title: string;
+  description?: string | null;
+  priority: "LOW" | "MEDIUM" | "HIGH";
+  status: "TODO" | "IN_PROGRESS" | "DONE" | "CANCELLED";
+  assigneeId?: string | null;
+  dueDate?: string | null;
+}
+
+/**
+ * Update a task in a project.
+ *
+ * Calls PATCH /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}.
+ * Returns the updated task.
+ */
+export async function updateTask(
+  workspaceId: string,
+  projectId: string,
+  taskId: string,
+  payload: Partial<UpdateTaskPayload>,
+): Promise<TaskItem> {
+  const { data } = await api.patch<UpdateTaskApiResponse>(
+    `/workspaces/${workspaceId}/projects/${projectId}/tasks/${taskId}`,
+    payload,
+  );
+  return data.data;
+}

@@ -83,3 +83,35 @@ export const createTaskSchema = z.object({
 
 /** Payload type for creating a task (form data before cleaning). */
 export type CreateTaskFormData = z.infer<typeof createTaskSchema>;
+
+// ── Update task ──
+
+/**
+ * Update task form schema.
+ *
+ * Validates the input for
+ * PATCH /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}.
+ *
+ * Includes a `status` field (not present in create) and requires
+ * both `priority` and `status` since they are always set in the
+ * pre-filled form.
+ */
+export const updateTaskSchema = z.object({
+  title: z
+    .string()
+    .min(2, "Title must be at least 2 characters.")
+    .max(200, "Title must be at most 200 characters."),
+  description: z
+    .string()
+    .min(3, "Description must be at least 3 characters.")
+    .max(2000, "Description must be at most 2000 characters.")
+    .optional()
+    .or(z.literal("")),
+  priority: taskPrioritySchema,
+  status: taskStatusSchema,
+  assigneeId: z.string().optional().or(z.literal("")),
+  dueDate: z.string().optional().or(z.literal("")),
+});
+
+/** Payload type for updating a task (form data before cleaning). */
+export type UpdateTaskFormData = z.infer<typeof updateTaskSchema>;

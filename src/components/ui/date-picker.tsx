@@ -14,6 +14,7 @@ interface DatePickerProps {
   value: Date | undefined;
   onChange: (date: Date | undefined) => void;
   placeholder?: string;
+  disabled?: boolean;
 }
 
 /**
@@ -26,6 +27,7 @@ export function DatePicker({
   value,
   onChange,
   placeholder = "Pick a date",
+  disabled = false,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
 
@@ -35,6 +37,7 @@ export function DatePicker({
         <Button
           variant="outline"
           size="default"
+          disabled={disabled}
           className={cn(
             "w-full justify-start text-left font-normal",
             !value && "text-muted-foreground/70 dark:text-muted-foreground/40",
