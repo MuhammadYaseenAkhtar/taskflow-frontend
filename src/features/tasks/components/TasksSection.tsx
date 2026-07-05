@@ -4,10 +4,23 @@ import {
   CheckCircle2,
   Circle,
   ListTodo,
+  Loader2,
+  Trash2,
   X,
 } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Card,
   CardContent,
@@ -27,7 +40,7 @@ import { ApiError } from "@/lib/api-error";
 import { getInitials } from "@/lib/utils";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getProjectMembers } from "@/features/projectMembers/api/projectMembers.api";
-import { getTasks, type TaskFilters } from "@/features/tasks/api/tasks.api";
+import { deleteTask, getTasks, type TaskFilters } from "@/features/tasks/api/tasks.api";
 import { CreateTaskDialog } from "@/features/tasks/components/CreateTaskDialog";
 import { EditTaskDialog } from "@/features/tasks/components/EditTaskDialog";
 import type { TaskItem, TaskPriority, TaskStatus } from "@/features/tasks/schemas/tasks.schemas";
@@ -107,7 +120,9 @@ export function TasksSection({
   projectId,
   isOwner,
 }: TasksSectionProps) {
+  const queryClient = useQueryClient();
   const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
+  const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null);
 
   // ── Filter state (synced to URL search params) ──
   const [searchParams, setSearchParams] = useSearchParams();
@@ -182,6 +197,25 @@ export function TasksSection({
   const memberById = new Map(
     (projectMembers ?? []).map((m) => [m.id, m]),
   );
+
+  // ── Delete task mutation ──
+
+  const { mutate: handleDelete, isPending: isDeleting } = useMutation({
+    mutationFn: (taskId: string) =>
+      deleteTask(workspaceId, projectId, taskId),
+    onSuccess: () => {
+      toast.success("Task deleted");
+      queryClient.invalidateQueries({ queryKey: ["tasks", workspaceId, projectId] });
+      setDeleteTaskId(null);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        toast.error(err.message);
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    },
+  });
 
   /** Shared filter bar rendered inside the card (above task rows). */
   const filterBar = (
@@ -503,21 +537,38 @@ export function TasksSection({
                 </div>
               );
 
-              return canEdit ? (
-                <button
-                  key={task.id}
-                  type="button"
-                  onClick={() => setSelectedTask(task)}
-                  className="group flex w-full items-center justify-between rounded-lg px-3 py-2.5 ring-1 ring-foreground/5 transition-shadow duration-200 hover:ring-foreground/10 cursor-pointer text-left"
-                >
-                  {rowContent}
-                </button>
-              ) : (
+              return (
                 <div
                   key={task.id}
-                  className="group flex w-full items-center justify-between rounded-lg px-3 py-2.5 ring-1 ring-foreground/5 text-left"
+                  className="group flex w-full items-center rounded-lg px-3 py-2.5 ring-1 ring-foreground/5 transition-shadow duration-200 hover:ring-foreground/10 text-left"
                 >
-                  {rowContent}
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTask(task)}
+                      className="flex min-w-0 flex-1 items-center cursor-pointer"
+                    >
+                      {rowContent}
+                    </button>
+                  ) : (
+                    <div className="flex min-w-0 flex-1 items-center">
+                      {rowContent}
+                    </div>
+                  )}
+
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTaskId(task.id);
+                      }}
+                      className="ml-2 flex size-8 shrink-0 items-center justify-center rounded-lg text-destructive/50 opacity-40 transition-all hover:bg-destructive/10 hover:text-destructive hover:opacity-100 group-hover:opacity-100 cursor-pointer"
+                      title="Delete task"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -539,6 +590,46 @@ export function TasksSection({
           isOwner={isOwner}
         />
       )}
+
+      {/* ── Delete task confirmation dialog ── */}
+      <AlertDialog
+        open={!!deleteTaskId}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTaskId(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete task</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this task? This action cannot
+              be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={() => {
+                if (deleteTaskId) {
+                  handleDelete(deleteTaskId);
+                }
+              }}
+              className="cursor-pointer"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                "Delete"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

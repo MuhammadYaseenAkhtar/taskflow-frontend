@@ -683,15 +683,15 @@ function ProjectsList({ workspaceId, isOwner }: { workspaceId: string; isOwner: 
 function WorkspaceDetailPage() {
   const navigate = useNavigate();
   const { workspaceId } = useParams<{ workspaceId: string }>();
+  const activeId = useWorkspaceStore((s) => s.activeId);
   const setActiveId = useWorkspaceStore((s) => s.setActiveId);
 
-  // Sync the URL workspace ID to the Zustand store so the navbar
-  // dropdown shows the correct workspace on page refresh.
-  useEffect(() => {
-    if (workspaceId) {
-      setActiveId(workspaceId);
-    }
-  }, [workspaceId, setActiveId]);
+  // Sync the URL workspace ID to the Zustand store during render
+  // (not in an effect) so the navbar shows the correct workspace
+  // name immediately — no flash of "No workspace" on page refresh.
+  if (workspaceId && activeId !== workspaceId) {
+    setActiveId(workspaceId);
+  }
 
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");

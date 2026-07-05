@@ -46,6 +46,23 @@ export async function getTasks(
   return data.data;
 }
 
+// ── Delete ──
+
+/**
+ * Delete a task.
+ *
+ * Calls DELETE /workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}.
+ */
+export async function deleteTask(
+  workspaceId: string,
+  projectId: string,
+  taskId: string,
+): Promise<void> {
+  await api.delete(
+    `/workspaces/${workspaceId}/projects/${projectId}/tasks/${taskId}`,
+  );
+}
+
 // ── Create ──
 
 /** Shape of the create task API response. */

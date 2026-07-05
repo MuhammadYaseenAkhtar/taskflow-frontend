@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api-error";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
+import { useWorkspaceStore } from "@/store/workspace";
 import { getProject } from "@/features/projects/api/project.api";
 import { ProjectMembersSection } from "@/features/projectMembers/components/ProjectMembersSection";
 import { TasksSection } from "@/features/tasks/components/TasksSection";
@@ -22,6 +23,15 @@ function ProjectDetailPage() {
     projectId: string;
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // Sync the URL workspace ID to the Zustand store during render
+  // so the navbar shows the correct workspace name on page refresh.
+  const activeId = useWorkspaceStore((s) => s.activeId);
+  const setActiveId = useWorkspaceStore((s) => s.setActiveId);
+
+  if (workspaceId && activeId !== workspaceId) {
+    setActiveId(workspaceId);
+  }
 
   const rawTab = searchParams.get("tab");
   const activeTab = TABS.some((t) => t.id === rawTab)
