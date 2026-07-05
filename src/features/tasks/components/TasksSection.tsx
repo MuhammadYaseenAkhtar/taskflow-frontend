@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api-error";
 import { getInitials } from "@/lib/utils";
 import { getProjectMembers } from "@/features/projectMembers/api/projectMembers.api";
 import { getTasks } from "@/features/tasks/api/tasks.api";
+import { CreateTaskDialog } from "@/features/tasks/components/CreateTaskDialog";
 import type { TaskItem, TaskPriority, TaskStatus } from "@/features/tasks/schemas/tasks.schemas";
 
 /** Placeholder skeleton rows for the loading state. */
@@ -24,6 +25,7 @@ const SKELETON_ROWS = 3;
 interface TasksSectionProps {
   workspaceId: string;
   projectId: string;
+  isOwner: boolean;
 }
 
 // ── Status config ──
@@ -90,6 +92,7 @@ const PRIORITY_CONFIG: Record<
 export function TasksSection({
   workspaceId,
   projectId,
+  isOwner,
 }: TasksSectionProps) {
   const {
     data: tasks,
@@ -127,6 +130,10 @@ export function TasksSection({
           </span>
         )}
       </h2>
+
+      {isOwner && (
+        <CreateTaskDialog workspaceId={workspaceId} projectId={projectId} />
+      )}
     </div>
   );
 

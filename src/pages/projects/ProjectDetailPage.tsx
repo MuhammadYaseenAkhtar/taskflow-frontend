@@ -154,6 +154,7 @@ function ProjectDetailPage() {
                 <TasksSection
                   workspaceId={workspaceId!}
                   projectId={projectId!}
+                  isOwner={workspace?.role === "OWNER"}
                 />
               </div>
             )}

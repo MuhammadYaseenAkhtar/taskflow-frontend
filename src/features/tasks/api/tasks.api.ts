@@ -33,3 +33,44 @@ export async function getTasks(
   );
   return data.data;
 }
+
+// ── Create ──
+
+/** Shape of the create task API response. */
+interface CreateTaskApiResponse {
+  success: boolean;
+  message: string;
+  data: TaskItem;
+}
+
+/**
+ * Payload for creating a task.
+ *
+ * Empty-string fields should be converted to `null` or `undefined`
+ * by the mutation layer before calling this function.
+ */
+export interface CreateTaskPayload {
+  title: string;
+  description?: string | null;
+  priority?: "LOW" | "MEDIUM" | "HIGH";
+  assigneeId?: string | null;
+  dueDate?: string | null;
+}
+
+/**
+ * Create a task in a project.
+ *
+ * Calls POST /workspaces/{workspaceId}/projects/{projectId}/tasks.
+ * Returns the created task.
+ */
+export async function createTask(
+  workspaceId: string,
+  projectId: string,
+  payload: CreateTaskPayload,
+): Promise<TaskItem> {
+  const { data } = await api.post<CreateTaskApiResponse>(
+    `/workspaces/${workspaceId}/projects/${projectId}/tasks`,
+    payload,
+  );
+  return data.data;
+}

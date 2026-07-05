@@ -49,3 +49,37 @@ export type TaskPriority = z.infer<typeof taskPrioritySchema>;
 
 /** Task status type. */
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
+
+// ── Create task ──
+
+/**
+ * Create task form schema.
+ *
+ * Validates the input for
+ * POST /workspaces/{workspaceId}/projects/{projectId}/tasks.
+ *
+ * Follows the same pattern as the backend createTaskSchema:
+ * - title: required, 2–200 characters
+ * - description: optional, 3–2000 characters when provided
+ * - priority: optional (defaults to MEDIUM on the backend)
+ * - assigneeId: optional UUID (empty string sent as null by the mutation)
+ * - dueDate: optional ISO date string (empty string sent as null)
+ */
+export const createTaskSchema = z.object({
+  title: z
+    .string()
+    .min(2, "Title must be at least 2 characters.")
+    .max(200, "Title must be at most 200 characters."),
+  description: z
+    .string()
+    .min(3, "Description must be at least 3 characters.")
+    .max(2000, "Description must be at most 2000 characters.")
+    .optional()
+    .or(z.literal("")),
+  priority: taskPrioritySchema.optional(),
+  assigneeId: z.string().optional().or(z.literal("")),
+  dueDate: z.string().optional().or(z.literal("")),
+});
+
+/** Payload type for creating a task (form data before cleaning). */
+export type CreateTaskFormData = z.infer<typeof createTaskSchema>;
