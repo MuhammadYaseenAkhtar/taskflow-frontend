@@ -37,20 +37,30 @@ const MOCK_TASK = {
   updatedAt: "2025-01-15T10:00:00.000Z",
 };
 
+/** Wrap a task array as the GET /tasks response envelope. */
+function enveloped(
+  tasks: typeof MOCK_TASK[],
+  meta: { page: number; limit: number; totalItems: number; totalPages: number },
+) {
+  return {
+    data: { success: true, message: "OK", data: tasks, meta },
+  };
+}
+
 describe("getTasks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("calls GET /workspaces/{workspaceId}/projects/{projectId}/tasks and returns the list", async () => {
+  it("calls GET /workspaces/{workspaceId}/projects/{projectId}/tasks and returns the paginated result", async () => {
     const tasks = [
       { ...MOCK_TASK, id: "task-1", title: "Task one" },
       { ...MOCK_TASK, id: "task-2", title: "Task two" },
     ];
 
-    vi.mocked(api.get).mockResolvedValueOnce({
-      data: { success: true, message: "OK", data: tasks },
-    });
+    vi.mocked(api.get).mockResolvedValueOnce(
+      enveloped(tasks, { page: 1, limit: 20, totalItems: 2, totalPages: 1 }),
+    );
 
     const result = await getTasks(WORKSPACE_ID, PROJECT_ID);
 
@@ -58,13 +68,14 @@ describe("getTasks", () => {
       "/workspaces/ws-1/projects/proj-1/tasks",
       { params: undefined },
     );
-    expect(result).toEqual(tasks);
+    expect(result.items).toEqual(tasks);
+    expect(result.meta).toEqual({ page: 1, limit: 20, totalItems: 2, totalPages: 1 });
   });
 
   it("passes filter params when provided", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({
-      data: { success: true, message: "OK", data: [MOCK_TASK] },
-    });
+    vi.mocked(api.get).mockResolvedValueOnce(
+      enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 1, totalPages: 1 }),
+    );
 
     await getTasks(WORKSPACE_ID, PROJECT_ID, {
       status: "TODO",
@@ -77,21 +88,52 @@ describe("getTasks", () => {
     );
   });
 
-  it("returns an empty array when there are no tasks", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({
-      data: { success: true, message: "OK", data: [] },
-    });
+  it("passes page and limit params when provided", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce(
+      enveloped([MOCK_TASK], { page: 3, limit: 10, totalItems: 25, totalPages: 3 }),
+    );
+
+    const result = await getTasks(WORKSPACE_ID, PROJECT_ID, { page: 3, limit: 10 });
+
+    expect(api.get).toHaveBeenCalledWith(
+      "/workspaces/ws-1/projects/proj-1/tasks",
+      { params: { page: 3, limit: 10 } },
+    );
+    expect(result.meta.page).toBe(3);
+    expect(result.meta.limit).toBe(10);
+  });
+
+  it("returns an empty items array with sensible meta when there are no tasks", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce(
+      enveloped([], { page: 1, limit: 20, totalItems: 0, totalPages: 1 }),
+    );
 
     const result = await getTasks(WORKSPACE_ID, PROJECT_ID);
-    expect(result).toEqual([]);
+    expect(result.items).toEqual([]);
+    expect(result.meta.totalItems).toBe(0);
+  });
+
+  it("falls back to a sensible meta when the backend omits it", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: { success: true, message: "OK", data: [MOCK_TASK] },
+    });
+
+    const result = await getTasks(WORKSPACE_ID, PROJECT_ID, { page: 2, limit: 5 });
+    expect(result.items).toHaveLength(1);
+    expect(result.meta).toEqual({
+      page: 2,
+      limit: 5,
+      totalItems: 1,
+      totalPages: 1,
+    });
   });
 
   it("throws on API error", async () => {
     vi.mocked(api.get).mockRejectedValueOnce(new Error("Failed to fetch"));
 
-    await expect(
-      getTasks(WORKSPACE_ID, PROJECT_ID),
-    ).rejects.toThrow("Failed to fetch");
+    await expect(getTasks(WORKSPACE_ID, PROJECT_ID)).rejects.toThrow(
+      "Failed to fetch",
+    );
   });
 });
 
@@ -144,12 +186,7 @@ describe("updateTask", () => {
 
     const payload = { title: "Updated title" };
 
-    const result = await updateTask(
-      WORKSPACE_ID,
-      PROJECT_ID,
-      TASK_ID,
-      payload,
-    );
+    const result = await updateTask(WORKSPACE_ID, PROJECT_ID, TASK_ID, payload);
 
     expect(api.patch).toHaveBeenCalledWith(
       "/workspaces/ws-1/projects/proj-1/tasks/task-1",

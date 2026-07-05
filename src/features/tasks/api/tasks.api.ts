@@ -9,6 +9,9 @@ interface PaginationMeta {
   totalPages: number;
 }
 
+/** Public pagination metadata type for consumers. */
+export type TasksPagination = PaginationMeta;
+
 /** Shape of the get tasks API response. */
 interface GetTasksApiResponse {
   success: boolean;
@@ -26,24 +29,38 @@ export interface TaskFilters {
   limit?: number;
 }
 
+/** Paginated tasks result returned by `getTasks`. */
+export interface GetTasksResult {
+  items: TaskItem[];
+  meta: TasksPagination;
+}
+
 /**
- * Fetch all tasks for a project.
+ * Fetch a paginated list of tasks for a project.
  *
- * Calls GET /workspaces/{workspaceId}/projects/{projectId}/tasks.
- * Accepts optional `filters` to narrow results server-side.
- * Returns the task array (the caller can inspect `meta` for pagination
- * if needed via the returned response wrapper).
+ * Calls GET /workspaces/{workspaceId}/projects/{projectId}/tasks with
+ * optional `filters` (status, priority, assignee, page, limit)
+ * forwarded as query parameters. Returns the current page of tasks
+ * along with pagination metadata.
  */
 export async function getTasks(
   workspaceId: string,
   projectId: string,
   filters?: TaskFilters,
-): Promise<TaskItem[]> {
+): Promise<GetTasksResult> {
   const { data } = await api.get<GetTasksApiResponse>(
     `/workspaces/${workspaceId}/projects/${projectId}/tasks`,
     { params: filters },
   );
-  return data.data;
+  return {
+    items: data.data,
+    meta: data.meta ?? {
+      page: filters?.page ?? 1,
+      limit: filters?.limit ?? 20,
+      totalItems: data.data.length,
+      totalPages: 1,
+    },
+  };
 }
 
 // ── Delete ──

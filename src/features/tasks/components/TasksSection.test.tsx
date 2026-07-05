@@ -51,7 +51,20 @@ const MOCK_TASK = {
   updatedAt: "2025-01-15T10:00:00.000Z",
 };
 
-function renderSection(isOwner = false) {
+/** Wrap a task array as the new paginated response envelope. */
+function enveloped(
+  tasks: typeof MOCK_TASK[],
+  meta: { page: number; limit: number; totalItems: number; totalPages: number },
+) {
+  return { items: tasks, meta };
+}
+
+interface RenderOptions {
+  isOwner?: boolean;
+  initialRoute?: string;
+}
+
+function renderSection({ isOwner = false, initialRoute = "/" }: RenderOptions = {}) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -59,7 +72,7 @@ function renderSection(isOwner = false) {
     },
   });
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialRoute]}>
       <QueryClientProvider client={queryClient}>
         <TasksSection workspaceId="ws-1" projectId="proj-1" isOwner={isOwner} />
       </QueryClientProvider>
@@ -98,54 +111,55 @@ describe("TasksSection", () => {
 
   describe("empty state", () => {
     it("shows 'No tasks yet' when there are no tasks", async () => {
-      vi.mocked(getTasks).mockResolvedValueOnce([]);
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([], { page: 1, limit: 20, totalItems: 0, totalPages: 1 }),
+      );
 
       renderSection();
 
       expect(await screen.findByText("No tasks yet")).toBeInTheDocument();
     });
 
-    it("shows task count heading when tasks exist", async () => {
-      vi.mocked(getTasks).mockResolvedValueOnce([MOCK_TASK]);
+    it("shows the total task count in the heading", async () => {
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 47, totalPages: 3 }),
+      );
 
       renderSection();
 
       await waitFor(() => {
-        expect(screen.getByText(/1 task/)).toBeInTheDocument();
+        expect(screen.getByText("(47)")).toBeInTheDocument();
       });
+      expect(screen.getByText(/47 tasks in this project/i)).toBeInTheDocument();
     });
   });
 
   describe("task list rendering", () => {
     it("renders task titles from the API", async () => {
-      vi.mocked(getTasks).mockResolvedValueOnce([
-        { ...MOCK_TASK, id: "t1", title: "Task A" },
-        { ...MOCK_TASK, id: "t2", title: "Task B" },
-      ]);
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped(
+          [
+            { ...MOCK_TASK, id: "t1", title: "Task A" },
+            { ...MOCK_TASK, id: "t2", title: "Task B" },
+          ],
+          { page: 1, limit: 20, totalItems: 2, totalPages: 1 },
+        ),
+      );
 
       renderSection();
 
       expect(await screen.findByText("Task A")).toBeInTheDocument();
       expect(await screen.findByText("Task B")).toBeInTheDocument();
     });
-
-    it("shows the task count in the heading", async () => {
-      vi.mocked(getTasks).mockResolvedValueOnce([
-        { ...MOCK_TASK, id: "t1" },
-        { ...MOCK_TASK, id: "t2" },
-      ]);
-
-      renderSection();
-
-      expect(await screen.findByText(/2 tasks/)).toBeInTheDocument();
-    });
   });
 
   describe("owner-only delete", () => {
     it("shows the delete button for owners", async () => {
-      vi.mocked(getTasks).mockResolvedValueOnce([MOCK_TASK]);
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 1, totalPages: 1 }),
+      );
 
-      renderSection(true);
+      renderSection({ isOwner: true });
 
       expect(
         await screen.findByTitle("Delete task"),
@@ -153,9 +167,11 @@ describe("TasksSection", () => {
     });
 
     it("hides the delete button for non-owners", async () => {
-      vi.mocked(getTasks).mockResolvedValueOnce([MOCK_TASK]);
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 1, totalPages: 1 }),
+      );
 
-      renderSection(false);
+      renderSection({ isOwner: false });
 
       await screen.findByText("Test task");
 
@@ -163,9 +179,11 @@ describe("TasksSection", () => {
     });
 
     it("opens the delete confirmation dialog when the delete button is clicked", async () => {
-      vi.mocked(getTasks).mockResolvedValueOnce([MOCK_TASK]);
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 1, totalPages: 1 }),
+      );
 
-      renderSection(true);
+      renderSection({ isOwner: true });
       const user = userEvent.setup();
 
       const deleteButton = await screen.findByTitle("Delete task");
@@ -179,7 +197,9 @@ describe("TasksSection", () => {
 
   describe("filter bar", () => {
     it("renders select triggers in list state", async () => {
-      vi.mocked(getTasks).mockResolvedValueOnce([MOCK_TASK]);
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 1, totalPages: 1 }),
+      );
 
       renderSection();
 
@@ -187,6 +207,137 @@ describe("TasksSection", () => {
       expect(await screen.findByText("All statuses")).toBeInTheDocument();
       expect(screen.getByText("All priorities")).toBeInTheDocument();
       expect(screen.getByText("Any assignee")).toBeInTheDocument();
+    });
+  });
+
+  describe("pagination", () => {
+    it("hides pagination UI when there is only one page", async () => {
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 1, totalPages: 1 }),
+      );
+
+      renderSection();
+
+      await screen.findByText("Test task");
+
+      expect(screen.queryByRole("button", { name: /previous/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /next/i })).not.toBeInTheDocument();
+    });
+
+    it("renders pagination controls when there are multiple pages", async () => {
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 47, totalPages: 3 }),
+      );
+
+      renderSection();
+
+      await screen.findByText("Test task");
+
+      expect(screen.getByText(/Page 1 of 3/i)).toBeInTheDocument();
+      expect(screen.getByText(/Showing 1.20 of 47/i)).toBeInTheDocument();
+      // Previous disabled on page 1
+      expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+    });
+
+    it("updates the URL and refetches when Next is clicked", async () => {
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 47, totalPages: 3 }),
+      );
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped(
+          [{ ...MOCK_TASK, id: "t2", title: "Page 2 task" }],
+          { page: 2, limit: 20, totalItems: 47, totalPages: 3 },
+        ),
+      );
+
+      renderSection();
+      const user = userEvent.setup();
+
+      await screen.findByText("Test task");
+
+      await user.click(screen.getByRole("button", { name: /next/i }));
+
+      expect(await screen.findByText("Page 2 task")).toBeInTheDocument();
+      expect(getTasks).toHaveBeenLastCalledWith(
+        "ws-1",
+        "proj-1",
+        expect.objectContaining({ page: 2, limit: 20 }),
+      );
+    });
+
+    it("updates the URL and refetches when Previous is clicked", async () => {
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped(
+          [{ ...MOCK_TASK, id: "t2", title: "Page 2 task" }],
+          { page: 2, limit: 20, totalItems: 47, totalPages: 3 },
+        ),
+      );
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 47, totalPages: 3 }),
+      );
+
+      renderSection({ initialRoute: "/?page=2" });
+      const user = userEvent.setup();
+
+      await screen.findByText("Page 2 task");
+      expect(screen.getByRole("button", { name: /previous/i })).toBeEnabled();
+
+      await user.click(screen.getByRole("button", { name: /previous/i }));
+
+      expect(await screen.findByText("Test task")).toBeInTheDocument();
+      expect(getTasks).toHaveBeenLastCalledWith(
+        "ws-1",
+        "proj-1",
+        expect.objectContaining({ page: 1, limit: 20 }),
+      );
+    });
+
+    it("disables Next on the last page", async () => {
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 3, limit: 20, totalItems: 47, totalPages: 3 }),
+      );
+
+      renderSection({ initialRoute: "/?page=3" });
+
+      await screen.findByText("Test task");
+
+      expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /previous/i })).toBeEnabled();
+      expect(screen.getByText(/Page 3 of 3/i)).toBeInTheDocument();
+      expect(screen.getByText(/Showing 41.47 of 47/i)).toBeInTheDocument();
+    });
+
+    it("treats an invalid ?page= value as page 1", async () => {
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 1, totalPages: 1 }),
+      );
+
+      renderSection({ initialRoute: "/?page=abc" });
+
+      await screen.findByText("Test task");
+
+      expect(getTasks).toHaveBeenCalledWith(
+        "ws-1",
+        "proj-1",
+        expect.objectContaining({ page: 1 }),
+      );
+    });
+
+    it("passes page and limit in the API call", async () => {
+      vi.mocked(getTasks).mockResolvedValueOnce(
+        enveloped([MOCK_TASK], { page: 1, limit: 20, totalItems: 1, totalPages: 1 }),
+      );
+
+      renderSection();
+
+      await screen.findByText("Test task");
+
+      expect(getTasks).toHaveBeenCalledWith(
+        "ws-1",
+        "proj-1",
+        expect.objectContaining({ page: 1, limit: 20 }),
+      );
     });
   });
 });

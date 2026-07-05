@@ -2,13 +2,20 @@ import { useState, type ReactNode } from "react";
 import {
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Circle,
   ListTodo,
   Loader2,
   Trash2,
   X,
 } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import {
@@ -40,7 +47,12 @@ import { ApiError } from "@/lib/api-error";
 import { getInitials } from "@/lib/utils";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getProjectMembers } from "@/features/projectMembers/api/projectMembers.api";
-import { deleteTask, getTasks, type TaskFilters } from "@/features/tasks/api/tasks.api";
+import {
+  deleteTask,
+  getTasks,
+  type TaskFilters,
+  type TasksPagination,
+} from "@/features/tasks/api/tasks.api";
 import { CreateTaskDialog } from "@/features/tasks/components/CreateTaskDialog";
 import { EditTaskDialog } from "@/features/tasks/components/EditTaskDialog";
 import type { TaskItem, TaskPriority, TaskStatus } from "@/features/tasks/schemas/tasks.schemas";
@@ -130,7 +142,19 @@ export function TasksSection({
   const priorityFilter = searchParams.get("priority") ?? "";
   const assigneeFilter = searchParams.get("assignee") ?? "";
 
-  /** Update a single URL search param (deletes it when value is empty). */
+  // ── Pagination state (synced to URL search params) ──
+  // Page is omitted from the URL when it would be 1, keeping URLs clean.
+  const PAGE_LIMIT = 20;
+  const pageParam = searchParams.get("page");
+  const currentPage = Math.max(
+    1,
+    Number.parseInt(pageParam ?? "1", 10) || 1,
+  );
+
+  /**
+   * Update a single URL search param (deletes it when value is empty).
+   * Resets the page to 1 so users don't get stranded on a now-empty page.
+   */
   const setFilter = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
     if (value) {
@@ -138,6 +162,7 @@ export function TasksSection({
     } else {
       next.delete(key);
     }
+    next.delete("page");
     setSearchParams(next, { replace: true });
   };
 
@@ -157,6 +182,8 @@ export function TasksSection({
       priority: priorityFilter as TaskFilters["priority"],
     }),
     ...(resolvedAssigneeId && { assigneeId: resolvedAssigneeId }),
+    page: currentPage,
+    limit: PAGE_LIMIT,
   };
 
   const hasActiveFilters = !!statusFilter || !!priorityFilter || !!assigneeFilter;
@@ -166,15 +193,31 @@ export function TasksSection({
     next.delete("status");
     next.delete("priority");
     next.delete("assignee");
+    next.delete("page");
+    setSearchParams(next, { replace: true });
+  };
+
+  /**
+   * Navigate to a specific page. Page 1 is omitted from the URL to keep
+   * links short; other pages are stored as `?page=N`.
+   */
+  const goToPage = (page: number) => {
+    const next = new URLSearchParams(searchParams);
+    if (page <= 1) {
+      next.delete("page");
+    } else {
+      next.set("page", String(page));
+    }
     setSearchParams(next, { replace: true });
   };
 
   const {
-    data: tasks,
+    data: tasksPage,
     isLoading,
     isError,
     error,
-  } = useQuery<TaskItem[]>({
+    isFetching,
+  } = useQuery<{ items: TaskItem[]; meta: TasksPagination }>({
     queryKey: [
       "tasks",
       workspaceId,
@@ -182,10 +225,22 @@ export function TasksSection({
       statusFilter || "all",
       priorityFilter || "all",
       assigneeFilter || "all",
+      currentPage,
     ],
     queryFn: () => getTasks(workspaceId, projectId, filters),
     enabled: !!workspaceId && !!projectId,
+    placeholderData: keepPreviousData,
   });
+
+  const tasks = tasksPage?.items;
+  const totalItems = tasksPage?.meta.totalItems ?? 0;
+  const totalPages = tasksPage?.meta.totalPages ?? 1;
+  const hasPrevPage = currentPage > 1;
+  const hasNextPage = currentPage < totalPages;
+
+  // Range shown on the current page ("Showing X–Y of Z").
+  const rangeStart = totalItems === 0 ? 0 : (currentPage - 1) * PAGE_LIMIT + 1;
+  const rangeEnd = Math.min(currentPage * PAGE_LIMIT, totalItems);
 
   // Fetch project members so we can enrich assignee display.
   const { data: projectMembers } = useQuery({
@@ -288,7 +343,7 @@ export function TasksSection({
     </div>
   );
 
-  const taskCount = tasks?.length ?? 0;
+  const totalTaskCount = totalItems;
 
   // ── Heading row (shared by all states) ──
   const heading = (
@@ -298,7 +353,7 @@ export function TasksSection({
         Tasks
         {!isLoading && (
           <span className="text-muted-foreground text-xs font-normal tabular-nums">
-            ({taskCount})
+            ({totalTaskCount})
           </span>
         )}
       </h2>
@@ -439,7 +494,11 @@ export function TasksSection({
             <div>
               <CardTitle>Tasks</CardTitle>
               <CardDescription>
-                {taskCount} {taskCount === 1 ? "task" : "tasks"} in this project
+                {totalTaskCount === 0
+                  ? "No tasks yet"
+                  : `${totalTaskCount} ${
+                      totalTaskCount === 1 ? "task" : "tasks"
+                    } in this project`}
               </CardDescription>
             </div>
           </div>
@@ -569,11 +628,46 @@ export function TasksSection({
                       <Trash2 className="size-4" />
                     </button>
                   )}
+                </div>                );
+              })}
+            </div>
+
+            {/* ── Pagination footer ── */}
+            {totalPages > 1 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {totalTaskCount === 0
+                    ? "No tasks"
+                    : `Showing ${rangeStart}–${rangeEnd} of ${totalTaskCount}`}
+                </p>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => goToPage(currentPage - 1)}
+                    disabled={!hasPrevPage || isFetching}
+                    className="h-8 cursor-pointer"
+                  >
+                    <ChevronLeft className="size-3" />
+                    Previous
+                  </Button>
+                  <span className="px-2 text-xs text-muted-foreground tabular-nums">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => goToPage(currentPage + 1)}
+                    disabled={!hasNextPage || isFetching}
+                    className="h-8 cursor-pointer"
+                  >
+                    Next
+                    <ChevronRight className="size-3" />
+                  </Button>
                 </div>
-              );
-            })}
-          </div>
-        </CardContent>
+              </div>
+            )}
+          </CardContent>
       </Card>
 
       {/* ── Edit task dialog ── */}
