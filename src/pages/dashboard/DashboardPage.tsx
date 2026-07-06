@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Briefcase, Crown, Users, FolderOpen, ArrowRight } from "lucide-react";
+import { Briefcase, Crown, Users, FolderOpen, ArrowRight, LayoutDashboard } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useWorkspaceStats } from "@/features/dashboard/hooks/useWorkspaceStats";
 import { StatCard } from "@/features/dashboard/components/StatCard";
@@ -59,18 +59,13 @@ function DashboardPage() {
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 py-10 lg:max-w-2xl">
         {user && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out flex flex-col items-center text-center">
-            {/* Avatar */}
-            <div className="mb-5 flex size-20 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary ring-4 ring-primary/5 select-none">
+            <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-primary/10 text-xl font-semibold text-primary ring-4 ring-primary/5 select-none">
               {getInitials(user.name)}
             </div>
-
-            {/* Name */}
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Welcome back, {user.name}
             </h1>
-
-            {/* Email */}
-            <p className="text-muted-foreground mt-2 text-sm">
+            <p className="text-muted-foreground mt-1.5 text-sm">
               {user.email}
             </p>
           </div>
@@ -78,7 +73,11 @@ function DashboardPage() {
 
         {/* Quick stats row */}
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out delay-150 mt-10 w-full">
-          <div className="rounded-xl bg-muted/30 p-4 ring-1 ring-foreground/5 sm:p-5">
+          <div className="rounded-xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6">
+            <div className="mb-4 flex items-center gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              <LayoutDashboard className="size-3.5" />
+              Overview
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-4">
               <StatCard
                 icon={<Briefcase className="size-5" />}
@@ -106,6 +105,7 @@ function DashboardPage() {
               <FolderOpen className="size-4 text-muted-foreground" />
               Workspaces
             </h2>
+            <CreateWorkspaceDialog />
           </div>
 
           {workspaces.length > 0 ? (
@@ -137,13 +137,23 @@ function DashboardPage() {
 
         {/* Active workspace CTA */}
         {activeWorkspace && (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out delay-450 mt-8">
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out delay-500 mt-10 w-full">
             <Link
               to={`/workspaces/${activeId}`}
-              className="inline-flex items-center gap-2 text-sm font-medium underline-offset-2 transition-colors hover:underline text-foreground"
+              className="group flex items-center justify-between rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-all duration-200 hover:ring-primary/20 sm:p-5"
             >
-              Open {activeWorkspace.name}
-              <ArrowRight className="size-4" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">
+                  Active workspace
+                </p>
+                <p className="mt-0.5 truncate text-sm font-semibold">
+                  {activeWorkspace.name}
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-xs transition-all duration-200 group-hover:bg-primary/90">
+                Open
+                <ArrowRight className="size-3.5" />
+              </span>
             </Link>
           </div>
         )}

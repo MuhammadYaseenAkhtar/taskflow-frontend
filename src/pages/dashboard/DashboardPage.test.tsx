@@ -133,12 +133,13 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Total workspaces")).toBeInTheDocument();
     expect(screen.getByText("Owned")).toBeInTheDocument();
     expect(screen.getByText("As member")).toBeInTheDocument();
+    expect(screen.getByText("Overview")).toBeInTheDocument();
     // Workspace cards grid
-    expect(screen.getByText("Alpha")).toBeInTheDocument();
     expect(screen.getByText("Beta")).toBeInTheDocument();
     expect(screen.getByText("Gamma")).toBeInTheDocument();
     expect(screen.getByText("Workspaces")).toBeInTheDocument();
-    expect(screen.getByText("Open Alpha")).toBeInTheDocument();
+    expect(screen.getByText("Active workspace")).toBeInTheDocument();
+    expect(screen.getAllByText("Alpha").length).toBeGreaterThanOrEqual(1);
   });
 
   it("handles missing user gracefully (edge case)", () => {
@@ -153,9 +154,9 @@ describe("DashboardPage", () => {
     expect(screen.getByText("TaskFlow")).toBeInTheDocument();
     // Stats and cards still render even without user
     expect(screen.getByText("5")).toBeInTheDocument();
-    expect(screen.getByText("Alpha")).toBeInTheDocument();
     expect(screen.getByText("Workspaces")).toBeInTheDocument();
-    expect(screen.getByText("Open Alpha")).toBeInTheDocument();
+    expect(screen.getByText("Active workspace")).toBeInTheDocument();
+    expect(screen.getAllByText("Alpha").length).toBeGreaterThanOrEqual(1);
     // No user-specific greeting when user is null
     expect(screen.queryByText(/Welcome/)).not.toBeInTheDocument();
   });
