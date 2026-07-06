@@ -58,7 +58,7 @@ function DashboardPage() {
       <DashboardNavbar />
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 py-10 lg:max-w-2xl">
         {user && (
-          <div className="flex flex-col items-center text-center">
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out flex flex-col items-center text-center">
             {/* Avatar */}
             <div className="mb-5 flex size-20 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary ring-4 ring-primary/5 select-none">
               {getInitials(user.name)}
@@ -77,7 +77,7 @@ function DashboardPage() {
         )}
 
         {/* Quick stats row */}
-        <div className="mt-10 w-full">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out delay-150 mt-10 w-full">
           <div className="rounded-xl bg-muted/30 p-4 ring-1 ring-foreground/5 sm:p-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-4">
               <StatCard
@@ -100,7 +100,7 @@ function DashboardPage() {
         </div>
 
         {/* Workspace cards grid */}
-        <div className="mt-10 w-full">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out delay-300 mt-10 w-full">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <FolderOpen className="size-4 text-muted-foreground" />
@@ -137,7 +137,7 @@ function DashboardPage() {
 
         {/* Active workspace CTA */}
         {activeWorkspace && (
-          <div className="mt-8">
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out delay-450 mt-8">
             <Link
               to={`/workspaces/${activeId}`}
               className="inline-flex items-center gap-2 text-sm font-medium underline-offset-2 transition-colors hover:underline text-foreground"

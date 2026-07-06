@@ -127,4 +127,13 @@
   html {
     @apply font-sans;
     }
+  /* Visible focus indicator for raw buttons that don't use the Button component.
+     The Button component uses outline-none + ring for its own focus styles,
+     which take priority over this via @layer utilities > @layer base. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring/70;
+    }
+  :focus:not(:focus-visible) {
+    @apply outline-none;
+    }
 }

@@ -8,7 +8,7 @@ import { ArrowLeft, FileQuestion } from "lucide-react";
  */
 function NotFoundPage() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-5 p-8 text-center">
+    <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out flex min-h-svh flex-col items-center justify-center gap-5 p-8 text-center">
       <div className="flex size-16 items-center justify-center rounded-full bg-muted">
         <FileQuestion className="size-8 text-muted-foreground" />
       </div>

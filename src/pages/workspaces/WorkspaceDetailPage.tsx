@@ -834,7 +834,7 @@ function WorkspaceDetailPage() {
 
         {/* ── Overview Tab ── */}
         {activeTab === "overview" && (
-          <>
+          <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out">
             {/* ── Summary stats ── */}
             <div className="mb-10 w-full">
               <div className="rounded-xl bg-muted/30 p-4 ring-1 ring-foreground/5 sm:p-5">
@@ -905,19 +905,19 @@ function WorkspaceDetailPage() {
                 </div>
               )}
             </div>
-          </>
+          </div>
         )}
 
         {/* ── Projects Tab ── */}
         {activeTab === "projects" && (
-          <div className="w-full">
+          <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out w-full">
             <ProjectsList workspaceId={workspaceId!} isOwner={workspace.role === "OWNER"} />
           </div>
         )}
 
         {/* ── Members Tab ── */}
         {activeTab === "members" && (
-          <div className="w-full space-y-8">
+          <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out w-full space-y-8">
             <MembersSection
               workspaceId={workspaceId!}
               isOwner={workspace.role === "OWNER"}
@@ -931,7 +931,7 @@ function WorkspaceDetailPage() {
 
         {/* ── Settings Tab ── */}
         {activeTab === "settings" && (
-          <div className="w-full">
+          <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out w-full">
             {/* ── Workspace name section ── */}
             <WorkspaceNameForm
               key={workspaceId}

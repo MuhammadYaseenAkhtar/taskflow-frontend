@@ -50,12 +50,12 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed z-50 flex w-full flex-col gap-4 bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 outline-none duration-100",
+          "group/alert-dialog-content fixed z-50 flex w-full flex-col gap-3 bg-popover py-3 px-4 pb-0 text-popover-foreground ring-1 ring-foreground/10 outline-none duration-100",
           // Mobile: bottom sheet (slide up from bottom)
           "bottom-0 left-0 right-0 rounded-t-xl data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom",
-              // Desktop: slightly above center
-          "sm:top-[45%] sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:data-open:animate-in sm:data-open:fade-in-0 sm:data-open:zoom-in-95 sm:data-closed:animate-out sm:data-closed:fade-out-0 sm:data-closed:zoom-out-95",
-          "data-[size=default]:sm:max-w-sm data-[size=sm]:sm:max-w-xs",
+          // Desktop: centered (must reset mobile bottom/right so dialog doesn't stretch)
+          "sm:top-1/2 sm:left-1/2 sm:bottom-auto sm:right-auto sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:data-open:animate-in sm:data-open:fade-in-0 sm:data-open:zoom-in-95 sm:data-closed:animate-out sm:data-closed:fade-out-0 sm:data-closed:zoom-out-95",
+          "data-[size=default]:sm:max-w-sm data-[size=sm]:sm:max-w-sm",
           className
         )}
         {...props}
@@ -72,7 +72,7 @@ function AlertDialogHeader({
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
+        "flex flex-col items-center gap-1 text-center sm:items-start sm:text-left",
         className
       )}
       {...props}
@@ -88,7 +88,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        "-mx-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 py-1.5 px-2 sm:flex sm:flex-row sm:justify-end sm:rounded-b-none sm:mx-0 sm:px-4",
         className
       )}
       {...props}
@@ -104,7 +104,7 @@ function AlertDialogMedia({
     <div
       data-slot="alert-dialog-media"
       className={cn(
-        "mb-2 inline-flex size-10 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6",
+        "inline-flex size-10 items-center justify-center rounded-md bg-muted shrink-0 *:[svg:not([class*='size-'])]:size-6",
         className
       )}
       {...props}
@@ -120,7 +120,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "font-heading text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
+        "font-heading text-base font-medium",
         className
       )}
       {...props}

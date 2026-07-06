@@ -253,6 +253,7 @@ function SettingsPage() {
           </div>
 
           {activeSection === "profile" && (
+            <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out">
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -324,9 +325,11 @@ function SettingsPage() {
                 </form>
               </CardContent>
             </Card>
+          </div>
           )}
 
           {activeSection === "password" && (
+            <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out">
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -453,9 +456,11 @@ function SettingsPage() {
                 </form>
               </CardContent>
             </Card>
+          </div>
           )}
 
           {activeSection === "sessions" && (
+            <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out">
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -531,9 +536,11 @@ function SettingsPage() {
                 </AlertDialog>
               </CardContent>
             </Card>
+          </div>
           )}
 
           {activeSection === "avatar" && (
+            <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out">
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -565,6 +572,7 @@ function SettingsPage() {
                 </div>
               </CardContent>
             </Card>
+          </div>
           )}
 
 

@@ -67,7 +67,7 @@ function AcceptInvitePage() {
 
   if (isAuthenticated) {
     return (
-      <div className="flex min-h-svh items-center justify-center px-4">
+      <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out flex min-h-svh items-center justify-center px-4">
         <Card className="w-full max-w-sm">
           <CardHeader>
             <div className="flex items-center gap-3">
@@ -116,8 +116,8 @@ function AcceptInvitePage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center px-4">
-      <Card className="w-full max-w-sm">
+      <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out flex min-h-svh items-center justify-center px-4">
+        <Card className="w-full max-w-sm">
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex size-12 items-center justify-center rounded-full bg-primary/10">

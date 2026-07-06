@@ -160,7 +160,7 @@ function ProjectDetailPage() {
 
             {/* ── Tasks Tab ── */}
             {activeTab === "tasks" && (
-              <div className="mt-8 w-full">
+              <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out mt-8 w-full">
                 <TasksSection
                   workspaceId={workspaceId!}
                   projectId={projectId!}
@@ -171,7 +171,7 @@ function ProjectDetailPage() {
 
             {/* ── Members Tab ── */}
             {activeTab === "members" && (
-              <div className="mt-8 w-full">
+              <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out mt-8 w-full">
                 <ProjectMembersSection
                   workspaceId={workspaceId!}
                   projectId={projectId!}

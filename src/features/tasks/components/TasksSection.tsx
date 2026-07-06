@@ -647,6 +647,7 @@ export function TasksSection({
                     onClick={() => goToPage(currentPage - 1)}
                     disabled={!hasPrevPage || isFetching}
                     className="h-8 cursor-pointer"
+                    aria-label="Previous page"
                   >
                     <ChevronLeft className="size-3" />
                     Previous
@@ -660,6 +661,7 @@ export function TasksSection({
                     onClick={() => goToPage(currentPage + 1)}
                     disabled={!hasNextPage || isFetching}
                     className="h-8 cursor-pointer"
+                    aria-label="Next page"
                   >
                     Next
                     <ChevronRight className="size-3" />
