@@ -78,11 +78,11 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           </div>
         </div>
 
-        {/* Bottom: Trust signal */}
+        {/* Bottom: Built with */}
         <div className="relative z-10 text-sm text-violet-200/60">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="size-4 text-violet-300" />
-            <span>Free 14-day trial — no credit card required</span>
+            <span>React 19 &middot; TypeScript 6 &middot; PostgreSQL</span>
           </div>
         </div>
       </div>
