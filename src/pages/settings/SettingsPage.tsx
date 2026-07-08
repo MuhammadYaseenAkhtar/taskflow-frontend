@@ -182,8 +182,44 @@ function SettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-svh items-center justify-center">
-        <p className="text-muted-foreground text-sm">Loading…</p>
+      <div className="flex min-h-svh flex-col">
+        <DashboardNavbar />
+        <main className="mx-auto flex w-full max-w-4xl flex-1 px-4 py-10">
+          <div className="min-w-0 flex-1">
+            {/* Back link skeleton */}
+            <div className="mb-6 h-4 w-32 animate-pulse rounded bg-muted" />
+
+            {/* Title skeleton */}
+            <div className="mb-8 space-y-2">
+              <div className="h-8 w-40 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-56 animate-pulse rounded bg-muted" />
+            </div>
+
+            {/* Card skeleton */}
+            <div className="rounded-xl border bg-card p-6">
+              <div className="mb-6 flex items-center gap-3">
+                <div className="size-10 animate-pulse rounded-full bg-muted" />
+                <div className="space-y-2">
+                  <div className="h-5 w-36 animate-pulse rounded bg-muted" />
+                  <div className="h-3.5 w-48 animate-pulse rounded bg-muted" />
+                </div>
+              </div>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <div className="h-3.5 w-16 animate-pulse rounded bg-muted" />
+                  <div className="h-9 w-full animate-pulse rounded-md bg-muted" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-3.5 w-12 animate-pulse rounded bg-muted" />
+                  <div className="h-9 w-full animate-pulse rounded-md bg-muted" />
+                </div>
+                <div className="flex justify-end">
+                  <div className="h-9 w-28 animate-pulse rounded-md bg-muted" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }

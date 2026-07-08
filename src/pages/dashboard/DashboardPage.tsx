@@ -1,11 +1,12 @@
 import { Link } from "react-router";
-import { Briefcase, Crown, Users, FolderOpen, ArrowRight, LayoutDashboard } from "lucide-react";
+import { AlertTriangle, Briefcase, Crown, Users, FolderOpen, ArrowRight, LayoutDashboard } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useWorkspaceStats } from "@/features/dashboard/hooks/useWorkspaceStats";
 import { StatCard } from "@/features/dashboard/components/StatCard";
 import { WorkspaceCard } from "@/features/dashboard/components/WorkspaceCard";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { useWorkspaceStore } from "@/store/workspace";
+import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/utils";
 import { CreateWorkspaceDialog } from "@/features/workspaces/components/CreateWorkspaceDialog";
 
@@ -16,14 +17,46 @@ import { CreateWorkspaceDialog } from "@/features/workspaces/components/CreateWo
  * Shows a top navbar and the main content area.
  */
 function DashboardPage() {
-  const { user, isLoading } = useAuth();
-  const { workspaces, total, owned, member, isLoading: isStatsLoading } =
+  const { user, isLoading, error: authError } = useAuth();
+  const { workspaces, total, owned, member, isLoading: isStatsLoading, error: statsError } =
     useWorkspaceStats();
   const activeId = useWorkspaceStore((s) => s.activeId);
   const setActiveId = useWorkspaceStore((s) => s.setActiveId);
   const activeWorkspace = workspaces.find((w) => w.id === activeId);
 
   const isLoadingPage = isLoading || isStatsLoading;
+
+  // ── Auth error state (non-401 errors like 500) ──
+  if (!isLoading && authError) {
+    return (
+      <div className="flex min-h-svh flex-col">
+        <DashboardNavbar />
+        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-4 px-4 lg:max-w-2xl">
+          <div className="flex flex-col items-center gap-4 rounded-xl border border-destructive/20 p-8 text-center">
+            <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10">
+              <AlertTriangle className="size-6 text-destructive" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-destructive">
+                Failed to load your profile
+              </p>
+              <p className="text-muted-foreground mt-1 text-xs">
+                {authError instanceof Error ? authError.message : "Something went wrong. Please try again."}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.location.reload()}
+              className="mt-2 cursor-pointer"
+            >
+              Refresh page
+            </Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   if (isLoadingPage) {
     return (
@@ -97,6 +130,21 @@ function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Stats error state */}
+        {statsError && (
+          <div className="animate-in fade-in duration-300 mt-10 w-full">
+            <div className="flex items-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3">
+              <AlertTriangle className="size-5 shrink-0 text-destructive" />
+              <div className="min-w-0 text-sm">
+                <p className="font-medium text-destructive">Failed to load workspaces</p>
+                <p className="text-muted-foreground mt-0.5 text-xs">
+                  {statsError instanceof Error ? statsError.message : "Something went wrong. Please try again."}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Workspace cards grid */}
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out delay-300 mt-10 w-full">

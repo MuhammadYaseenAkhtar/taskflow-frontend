@@ -47,7 +47,12 @@ export function MembersSection({ workspaceId, isOwner }: MembersSectionProps) {
   const queryClient = useQueryClient();
   const [memberToRemove, setMemberToRemove] = useState<MemberItem | null>(null);
 
-  const { data: members, isLoading } = useQuery<MemberItem[]>({
+  const {
+    data: members,
+    isLoading,
+    isError,
+    error,
+  } = useQuery<MemberItem[]>({
     queryKey: ["members", workspaceId],
     queryFn: () => getMembers(workspaceId),
   });
@@ -74,6 +79,34 @@ export function MembersSection({ workspaceId, isOwner }: MembersSectionProps) {
   const handleRemove = (userId: string) => {
     removeMutate(userId);
   };
+
+  // ── Error state ──
+  if (isError) {
+    return (
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-full bg-muted">
+              <Users className="size-5 text-muted-foreground" />
+            </div>
+            <div>
+              <CardTitle>Members</CardTitle>
+              <CardDescription>Workspace members</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-lg border border-dashed p-6 text-center">
+            <p className="text-sm text-destructive">
+              {error instanceof ApiError
+                ? error.message
+                : "Failed to load members"}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   // ── Loading state ──
   if (isLoading) {

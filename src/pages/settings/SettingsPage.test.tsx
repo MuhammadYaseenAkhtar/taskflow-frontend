@@ -131,7 +131,7 @@ describe("SettingsPage", () => {
       );
     });
 
-    it("shows loading state when user is loading", () => {
+    it("shows skeleton loading state when user is loading", () => {
       vi.mocked(useAuth).mockReturnValue({
         user: null,
         isLoading: true,
@@ -141,7 +141,11 @@ describe("SettingsPage", () => {
 
       renderPage();
 
-      expect(screen.getByText("Loading…")).toBeInTheDocument();
+      // The skeleton includes the navbar and animated pulse placeholders
+      expect(screen.getByTestId("navbar")).toBeInTheDocument();
+      expect(
+        document.querySelector(".animate-pulse"),
+      ).toBeInTheDocument();
     });
 
     it("switches to password section when Password nav is clicked", async () => {

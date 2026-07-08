@@ -71,7 +71,12 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
 
   const queryClient = useQueryClient();
 
-  const { data: invites, isLoading: isListLoading } = useQuery<InviteItem[]>({
+  const {
+    data: invites,
+    isLoading: isListLoading,
+    isError: isListError,
+    error: listError,
+  } = useQuery<InviteItem[]>({
     queryKey: ["invites", workspaceId],
     queryFn: () => getInvites(workspaceId),
   });
@@ -198,6 +203,17 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
             </Button>
           </div>
         </form>
+
+        {/* ── Error state ── */}
+        {isListError && (
+          <div className="mt-6 rounded-lg border border-dashed p-6 text-center">
+            <p className="text-sm text-destructive">
+              {listError instanceof ApiError
+                ? listError.message
+                : "Failed to load invites"}
+            </p>
+          </div>
+        )}
 
         {/* ── Pending invites list ── */}
         {isListLoading && (
