@@ -181,13 +181,18 @@ function LandingPage() {
               </h1>
 
               <p className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-100 mt-3 max-w-xl text-sm leading-relaxed text-violet-200/80 sm:mt-4 sm:text-base lg:text-xl">
-                A full-stack project management app built with{" "}
-                <span className="font-semibold text-white">React 19</span>,{" "}
-                <span className="font-semibold text-white">TypeScript 6</span>,{" "}
-                <span className="font-semibold text-white">Node.js</span>, and{" "}
+                A multi-tenant, full-stack project management application
+                powered by a{" "}
+                <span className="font-semibold text-white">React 19</span>{" "}
+                frontend and an{" "}
+                <span className="font-semibold text-white">Express 5</span>{" "}
+                API with{" "}
+                <span className="font-semibold text-white">Prisma ORM</span>{" "}
+                and{" "}
                 <span className="font-semibold text-white">PostgreSQL</span>.
-                Featuring workspace-scoped multi-tenancy, JWT auth with refresh
-                rotation, role-based access control, and complete CRUD workflows.
+                Features JWT auth with refresh rotation, role-based access
+                control, workspace-scoped multi-tenancy, and complete CRUD
+                workflows — with 1,304 tests across both repositories.
               </p>
 
               <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200 mt-5 flex flex-col items-center gap-2.5 sm:mt-8 sm:flex-row lg:items-start">
