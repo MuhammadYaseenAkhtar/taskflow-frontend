@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
@@ -371,9 +371,11 @@ describe("WorkspaceDetailPage", () => {
         screen.getByRole("button", { name: /saving/i }),
       ).toBeDisabled();
 
-      resolvePromise({
-        ...MOCK_OWNER_WORKSPACE,
-        name: "New Name",
+      await act(async () => {
+        resolvePromise({
+          ...MOCK_OWNER_WORKSPACE,
+          name: "New Name",
+        });
       });
 
       await waitFor(() => {
@@ -639,7 +641,9 @@ describe("WorkspaceDetailPage", () => {
         ).toBeDisabled();
       });
 
-      resolvePromise(undefined);
+      await act(async () => {
+        resolvePromise(undefined);
+      });
     });
 
     it("shows a toast on delete API error", async () => {
@@ -910,7 +914,9 @@ describe("WorkspaceDetailPage", () => {
         ).toBeDisabled();
       });
 
-      resolvePromise(undefined);
+      await act(async () => {
+        resolvePromise(undefined);
+      });
     });
 
     it("shows a toast on delete API error", async () => {
@@ -1186,14 +1192,16 @@ describe("WorkspaceDetailPage", () => {
         ).toBeDisabled();
       });
 
-      resolvePromise({
-        id: "proj-1",
-        name: "New Name",
-        description: null,
-        workspaceId: "ws-1",
-        createdById: "user-1",
-        createdAt: "2025-06-01T00:00:00Z",
-        updatedAt: "2025-06-02T00:00:00Z",
+      await act(async () => {
+        resolvePromise({
+          id: "proj-1",
+          name: "New Name",
+          description: null,
+          workspaceId: "ws-1",
+          createdById: "user-1",
+          createdAt: "2025-06-01T00:00:00Z",
+          updatedAt: "2025-06-02T00:00:00Z",
+        });
       });
     });
 

@@ -8,12 +8,14 @@ import {
   LogIn,
   Sparkles,
   Briefcase,
+
   Database,
   RefreshCw,
   GitBranch,
   Shield,
-  FileText,
+  ShieldCheck,
   FlaskConical,
+  ExternalLink,
 } from "lucide-react";
 import { LandingNavbar } from "@/features/landing/components/LandingNavbar";
 import { useScrollReveal } from "@/features/landing/hooks/useScrollReveal";
@@ -182,17 +184,17 @@ function LandingPage() {
 
               <p className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-100 mt-3 max-w-xl text-sm leading-relaxed text-violet-200/80 sm:mt-4 sm:text-base lg:text-xl">
                 A multi-tenant, full-stack project management application
-                powered by a{" "}
-                <span className="font-semibold text-white">React 19</span>{" "}
-                frontend and an{" "}
+                built with a layered{" "}
                 <span className="font-semibold text-white">Express 5</span>{" "}
-                API with{" "}
-                <span className="font-semibold text-white">Prisma ORM</span>{" "}
+                API,{" "}
+                <span className="font-semibold text-white">Prisma ORM</span>,{" "}
                 and{" "}
-                <span className="font-semibold text-white">PostgreSQL</span>.
-                Features JWT auth with refresh rotation, role-based access
-                control, workspace-scoped multi-tenancy, and complete CRUD
-                workflows — with 1,304 tests across both repositories.
+                <span className="font-semibold text-white">PostgreSQL</span>
+                — served by a{" "}
+                <span className="font-semibold text-white">React 19</span>{" "}
+                frontend. Features JWT auth with refresh rotation, role-based
+                access control, workspace-scoped multi-tenancy, and complete
+                CRUD workflows — with 1,304 tests across both repositories.
               </p>
 
               <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200 mt-5 flex flex-col items-center gap-2.5 sm:mt-8 sm:flex-row lg:items-start">
@@ -226,6 +228,20 @@ function LandingPage() {
                   <CheckCircle2 className="size-3 text-violet-400 sm:size-4" />
                   Prisma + PostgreSQL
                 </span>
+              </div>
+
+              {/* Bio */}
+              <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-violet-300/50 sm:mt-6 lg:justify-start">
+                <span>Built by</span>
+                <a
+                  href="https://github.com/MuhammadYaseenAkhtar"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-violet-200/80 transition-colors hover:text-white"
+                >
+                  Muhammad Yaseen Akhtar
+                  <ExternalLink className="size-3" />
+                </a>
               </div>
             </div>
 
@@ -306,84 +322,72 @@ function LandingPage() {
       {/* ══════════════════════════════════════
           TECH STACK SHOWCASE
           ══════════════════════════════════════ */}
-      <section className="bg-gradient-to-r from-violet-800 via-violet-700 to-indigo-800 px-5 py-12 sm:px-6 sm:py-14 lg:py-16">
-        <div className="mx-auto max-w-5xl">
+      <section className="relative overflow-hidden bg-gradient-to-br from-violet-900 via-violet-800 to-indigo-900 px-5 py-16 sm:px-6 sm:py-20 lg:py-24">
+        {/* Dot pattern */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
+            backgroundSize: "24px 24px",
+          }}
+        />
+
+        <div className="relative z-10 mx-auto max-w-5xl">
           <Reveal>
-            <p className="mb-6 text-center text-xs font-semibold uppercase tracking-wider text-violet-300/70 sm:mb-8 sm:text-sm">
+            <p className="mb-6 text-center text-xs font-semibold uppercase tracking-widest text-violet-300/60 sm:mb-10 sm:text-sm">
               Built with modern tooling
             </p>
           </Reveal>
+
           <Reveal>
-            <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-              <StackBadge name="React 19" category="frontend" />
-              <StackBadge name="TypeScript 6" category="frontend" />
-              <StackBadge name="Vite 8" category="frontend" />
-              <StackBadge name="Tailwind CSS 4" category="frontend" />
-              <StackBadge name="React Query 5" category="frontend" />
-              <StackBadge name="Zustand 5" category="frontend" />
-              <StackBadge name="React Router 7" category="frontend" />
-              <StackBadge name="shadcn/ui" category="frontend" />
-              <StackBadge name="Node.js" category="backend" />
-              <StackBadge name="Express" category="backend" />
-              <StackBadge name="Prisma ORM" category="backend" />
-              <StackBadge name="PostgreSQL" category="backend" />
-              <StackBadge name="Zod" category="tooling" />
-              <StackBadge name="Vitest" category="tooling" />
-              <StackBadge name="Testing Library" category="tooling" />
-              <StackBadge name="Supertest" category="tooling" />
-              <StackBadge name="Pino" category="tooling" />
-              <StackBadge name="ESLint" category="tooling" />
+            <div className="space-y-6 sm:space-y-8">
+              {/* Frontend group */}
+              <div>
+                <p className="mb-3 text-center text-[10px] font-semibold uppercase tracking-widest text-violet-300/40 sm:text-xs">
+                  Frontend
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
+                  <StackBadge name="React 19" category="frontend" />
+                  <StackBadge name="TypeScript 6" category="frontend" />
+                  <StackBadge name="Vite 8" category="frontend" />
+                  <StackBadge name="Tailwind CSS 4" category="frontend" />
+                  <StackBadge name="React Query 5" category="frontend" />
+                  <StackBadge name="Zustand 5" category="frontend" />
+                  <StackBadge name="React Router 7" category="frontend" />
+                  <StackBadge name="shadcn/ui" category="frontend" />
+                </div>
+              </div>
+
+              {/* Backend group */}
+              <div>
+                <p className="mb-3 text-center text-[10px] font-semibold uppercase tracking-widest text-indigo-300/40 sm:text-xs">
+                  Backend
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
+                  <StackBadge name="Node.js" category="backend" />
+                  <StackBadge name="Express" category="backend" />
+                  <StackBadge name="Prisma ORM" category="backend" />
+                  <StackBadge name="PostgreSQL" category="backend" />
+                </div>
+              </div>
+
+              {/* Tooling group */}
+              <div>
+                <p className="mb-3 text-center text-[10px] font-semibold uppercase tracking-widest text-amber-300/40 sm:text-xs">
+                  Tooling &amp; Testing
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
+                  <StackBadge name="Zod" category="tooling" />
+                  <StackBadge name="Vitest" category="tooling" />
+                  <StackBadge name="Testing Library" category="tooling" />
+                  <StackBadge name="Supertest" category="tooling" />
+                  <StackBadge name="Pino" category="tooling" />
+                  <StackBadge name="ESLint" category="tooling" />
+                </div>
+              </div>
             </div>
           </Reveal>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════
-          FRONTEND FEATURES
-          ══════════════════════════════════════ */}
-      <section id="features" className="bg-background px-5 py-16 sm:px-6 sm:py-20 lg:py-28">
-        <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <SectionHeading
-              badge="Frontend"
-              title="What's built on the"
-              subtitle="Polished React SPA with complete CRUD workflows, URL-synced state, and comprehensive test coverage."
-              gradientWord="frontend"
-            />
-          </Reveal>
-
-          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <InfoCard
-              icon={Briefcase}
-              title="Workspace & Project CRUD"
-              description="Create, rename, and delete workspaces and projects with role-based visibility. URL-synced state via Zustand."
-              highlights={[
-                "Full CRUD with API persistence",
-                "Role-based access (owner / admin / member)",
-                "URL-synced state across page loads",
-              ]}
-            />
-            <InfoCard
-              icon={LayoutList}
-              title="Full Task Lifecycle"
-              description="Create, edit, delete, and filter tasks by status, priority, assignee, and due date. Pagination with URL-synced state."
-              highlights={[
-                "Optimistic updates with React Query",
-                "Filters persisted in URL params",
-                "Server-side pagination with page/limit",
-              ]}
-            />
-            <InfoCard
-              icon={Users}
-              title="Team & Invites Flow"
-              description="Invite users to workspaces via token-based invites. Cancel pending invites. Manage roles with real-time permissions."
-              highlights={[
-                "Token-based invite acceptance flow",
-                "Workspace & project member roles",
-                "Loading skeletons + error boundaries",
-              ]}
-            />
-          </div>
         </div>
       </section>
 
@@ -396,7 +400,7 @@ function LandingPage() {
             <SectionHeading
               badge="Backend"
               title="Architecture of the"
-              subtitle="Express API with layered architecture, multi-tenant database design, and 923 integration tests against real PostgreSQL."
+              subtitle="Express API with layered architecture, multi-tenant database design, role-based access control, and 923 integration tests against real PostgreSQL."
               gradientWord="backend"
             />
           </Reveal>
@@ -433,6 +437,16 @@ function LandingPage() {
               ]}
             />
             <InfoCard
+              icon={ShieldCheck}
+              title="Role-Based Access Control"
+              description="Two-tier role system (Owner / Member) enforcing authorization at every endpoint — from workspace ownership down to task-level permissions."
+              highlights={[
+                "Owner / Member roles with hierarchical permissions",
+                "Middleware-based authorization on every protected route",
+                "Role enforced at workspace and project member level",
+              ]}
+            />
+            <InfoCard
               icon={Shield}
               title="Security Middleware Pipeline"
               description="Helmet security headers, CORS, rate limiting with separate auth limits, Zod validation, and a unified global error handler."
@@ -443,16 +457,6 @@ function LandingPage() {
               ]}
             />
             <InfoCard
-              icon={FileText}
-              title="Database Schema & Migrations"
-              description="7-model Prisma schema with declarative migrations. Composite unique constraints, cascade deletes, and proper foreign key relationships."
-              highlights={[
-                "Declarative Prisma schema as single source of truth",
-                "Composite unique constraints for data integrity",
-                "Auto-generated types stay in sync with migrations",
-              ]}
-            />
-            <InfoCard
               icon={FlaskConical}
               title="Integration Testing Strategy"
               description="923 tests running against a real PostgreSQL instance. No mocking — every test sends real HTTP requests and asserts on the full response."
@@ -460,6 +464,70 @@ function LandingPage() {
                 "Real HTTP requests through Express (no mocking)",
                 "Tables truncated between tests — catches schema drift",
                 "Test suite is the CI deployment gate",
+              ]}
+            />
+          </div>
+
+          <Reveal>
+            <div className="mt-10 text-center sm:mt-14">
+              <a
+                href="https://github.com/MuhammadYaseenAkhtar/taskflow-backend"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-5 py-3 text-sm font-medium text-muted-foreground transition-all duration-200 hover:border-primary/30 hover:text-foreground hover:shadow-sm active:scale-[0.98] sm:px-6 sm:py-3.5"
+              >
+                <ExternalLink className="size-4" />
+                Browse the backend source
+                <ArrowRight className="size-4" />
+              </a>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════
+          FRONTEND FEATURES
+          ══════════════════════════════════════ */}
+      <section id="features" className="bg-background px-5 py-16 sm:px-6 sm:py-20 lg:py-28">
+        <div className="mx-auto max-w-6xl">
+          <Reveal>
+            <SectionHeading
+              badge="Frontend"
+              title="What's built on the"
+              subtitle="Polished React SPA with complete CRUD workflows, URL-synced state, and comprehensive test coverage."
+              gradientWord="frontend"
+            />
+          </Reveal>
+
+          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <InfoCard
+              icon={Briefcase}
+              title="Workspace & Project CRUD"
+              description="Create, rename, and delete workspaces and projects with role-based visibility. URL-synced state via Zustand."
+              highlights={[
+                "Full CRUD with API persistence",
+                "Role-based access (owner / member)",
+                "URL-synced state across page loads",
+              ]}
+            />
+            <InfoCard
+              icon={LayoutList}
+              title="Full Task Lifecycle"
+              description="Create, edit, delete, and filter tasks by status, priority, assignee, and due date. Pagination with URL-synced state."
+              highlights={[
+                "Optimistic updates with React Query",
+                "Filters persisted in URL params",
+                "Server-side pagination with page/limit",
+              ]}
+            />
+            <InfoCard
+              icon={Users}
+              title="Team & Invites Flow"
+              description="Invite users to workspaces via token-based invites. Cancel pending invites. Manage roles with real-time permissions."
+              highlights={[
+                "Token-based invite acceptance flow",
+                "Workspace & project member roles",
+                "Loading skeletons + error boundaries",
               ]}
             />
           </div>
@@ -568,6 +636,15 @@ function LandingPage() {
               >
                 Backend architecture
               </button>
+              <a
+                href="https://github.com/MuhammadYaseenAkhtar/taskflow-frontend"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+              >
+                <ExternalLink className="size-3.5" />
+                Source code
+              </a>
             </div>
           </div>
 

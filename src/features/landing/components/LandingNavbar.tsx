@@ -9,8 +9,8 @@ interface LandingNavbarProps {
 }
 
 const navLinks = [
-  { label: "Frontend", href: "#features" },
   { label: "Backend", href: "#architecture" },
+  { label: "Frontend", href: "#features" },
 ];
 
 export function LandingNavbar({ onNavClick }: LandingNavbarProps) {
@@ -66,14 +66,14 @@ export function LandingNavbar({ onNavClick }: LandingNavbarProps) {
       className={`fixed top-0 right-0 left-0 z-50 transition-all duration-300 ${
         scrolled
           ? "border-b bg-background/80 shadow-xs backdrop-blur-xl supports-backdrop-filter:bg-background/60"
-          : "border-b border-white/[0.06] bg-gradient-to-b from-black/[0.02] to-transparent"
+          : "border-b border-white/[0.10] bg-violet-950/20 backdrop-blur-sm"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link
-          to="/"
-          className="flex items-center gap-2.5 transition-opacity hover:opacity-80"
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="flex cursor-pointer items-center gap-2.5 transition-opacity hover:opacity-80"
         >
           <img
             src="/favicon.svg"
@@ -83,7 +83,7 @@ export function LandingNavbar({ onNavClick }: LandingNavbarProps) {
           <span className={`text-lg font-bold tracking-tight ${scrolledText}`}>
             TaskFlow
           </span>
-        </Link>
+        </button>
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-1 md:flex">
