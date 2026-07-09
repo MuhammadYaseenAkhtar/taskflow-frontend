@@ -1,77 +1,104 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 
-import LandingPage from "@/pages/landing/LandingPage";
-import LoginPage from "@/pages/auth/LoginPage";
-import RegisterPage from "@/pages/auth/RegisterPage";
-import DashboardPage from "@/pages/dashboard/DashboardPage";
-import SettingsPage from "@/pages/settings/SettingsPage";
-import WorkspaceDetailPage from "@/pages/workspaces/WorkspaceDetailPage";
-import ProjectDetailPage from "@/pages/projects/ProjectDetailPage";
-import AcceptInvitePage from "@/pages/invite/AcceptInvitePage";
-import NotFoundPage from "@/pages/NotFound";
+import { PageLoadingFallback } from "@/components/PageLoadingFallback";
 import ProtectedRoute from "@/router/ProtectedRoute";
 import GuestRoute from "@/router/GuestRoute";
+
+const LandingPage = lazy(() => import("@/pages/landing/LandingPage"));
+const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
+const DashboardPage = lazy(() => import("@/pages/dashboard/DashboardPage"));
+const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
+const WorkspaceDetailPage = lazy(() => import("@/pages/workspaces/WorkspaceDetailPage"));
+const ProjectDetailPage = lazy(() => import("@/pages/projects/ProjectDetailPage"));
+const AcceptInvitePage = lazy(() => import("@/pages/invite/AcceptInvitePage"));
+const NotFoundPage = lazy(() => import("@/pages/NotFound"));
 
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <LandingPage />,
+    element: (
+      <Suspense fallback={<PageLoadingFallback />}>
+        <LandingPage />
+      </Suspense>
+    ),
   },
   {
     path: "/invite/:token",
-    element: <AcceptInvitePage />,
+    element: (
+      <Suspense fallback={<PageLoadingFallback />}>
+        <AcceptInvitePage />
+      </Suspense>
+    ),
   },
   {
     path: "/auth/login",
     element: (
-      <GuestRoute>
-        <LoginPage />
-      </GuestRoute>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <GuestRoute>
+          <LoginPage />
+        </GuestRoute>
+      </Suspense>
     ),
   },
   {
     path: "/auth/register",
     element: (
-      <GuestRoute>
-        <RegisterPage />
-      </GuestRoute>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <GuestRoute>
+          <RegisterPage />
+        </GuestRoute>
+      </Suspense>
     ),
   },
   {
     path: "/dashboard",
     element: (
-      <ProtectedRoute>
-        <DashboardPage />
-      </ProtectedRoute>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <ProtectedRoute>
+          <DashboardPage />
+        </ProtectedRoute>
+      </Suspense>
     ),
   },
   {
     path: "/settings",
     element: (
-      <ProtectedRoute>
-        <SettingsPage />
-      </ProtectedRoute>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <ProtectedRoute>
+          <SettingsPage />
+        </ProtectedRoute>
+      </Suspense>
     ),
   },
   {
     path: "/workspaces/:workspaceId",
     element: (
-      <ProtectedRoute>
-        <WorkspaceDetailPage />
-      </ProtectedRoute>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <ProtectedRoute>
+          <WorkspaceDetailPage />
+        </ProtectedRoute>
+      </Suspense>
     ),
   },
   {
     path: "/workspaces/:workspaceId/projects/:projectId",
     element: (
-      <ProtectedRoute>
-        <ProjectDetailPage />
-      </ProtectedRoute>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <ProtectedRoute>
+          <ProjectDetailPage />
+        </ProtectedRoute>
+      </Suspense>
     ),
   },
   {
     path: "*",
-    element: <NotFoundPage />,
+    element: (
+      <Suspense fallback={<PageLoadingFallback />}>
+        <NotFoundPage />
+      </Suspense>
+    ),
   },
 ]);
 
