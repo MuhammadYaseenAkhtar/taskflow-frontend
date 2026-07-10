@@ -9,6 +9,8 @@ export interface InviteItem {
   createdAt: string;
   /** Invite token — only present in the send response, not in listing. */
   token?: string;
+  /** Full invite URL — only present in the send response. */
+  inviteLink?: string;
 }
 
 /** Shape of the send invite API response. */
@@ -41,6 +43,8 @@ export async function sendInvite(
   );
   return data.data;
 }
+
+
 
 /**
  * Fetch all invitations for a workspace.

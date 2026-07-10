@@ -40,9 +40,9 @@ function renderPage() {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/invite/test-token"]}>
+      <MemoryRouter initialEntries={["/invites/accept/test-token"]}>
         <Routes>
-          <Route path="/invite/:token" element={<AcceptInvitePage />} />
+          <Route path="/invites/accept/:token" element={<AcceptInvitePage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -89,7 +89,7 @@ describe("AcceptInvitePage", () => {
       const loginLink = screen.getByRole("link", { name: /log in to accept/i });
       expect(loginLink).toHaveAttribute(
         "href",
-        "/auth/login?redirect=/invite/test-token",
+        "/auth/login?redirect=/invites/accept/test-token",
       );
     });
 

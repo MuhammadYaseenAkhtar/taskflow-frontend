@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm, useController } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Mail, Plus, UserPlus, X } from "lucide-react";
+import { useState } from "react";
+import { Check, Copy, Loader2, Mail, Plus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,6 +58,9 @@ interface InviteSectionProps {
  * - MEMBERs see: restricted message
  */
 export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
+  const [sentInviteLink, setSentInviteLink] = useState<string | null>(null);
+  const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
+
   const {
     handleSubmit,
     setValue,
@@ -70,6 +74,16 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
   const { field } = useController({ name: "email", control });
 
   const queryClient = useQueryClient();
+
+  const copyToClipboard = async (text: string, id: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIndex(id);
+      setTimeout(() => setCopiedIndex(null), 2000);
+    } catch {
+      toast.error("Failed to copy link");
+    }
+  };
 
   const {
     data: invites,
@@ -87,7 +101,10 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
 
   const { mutate, isPending } = useMutation({
     mutationFn: (email: string) => sendInvite(workspaceId, email),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data.inviteLink) {
+        setSentInviteLink(data.inviteLink);
+      }
       toast.success("Invitation sent!");
       queryClient.invalidateQueries({ queryKey: ["invites", workspaceId] });
       setValue("email", "");
@@ -203,6 +220,39 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
             </Button>
           </div>
         </form>
+
+        {/* ── Invite link banner ── */}
+        {sentInviteLink && (
+          <div className="mt-4 animate-in slide-in-from-top-2 fade-in duration-300">
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm dark:border-emerald-900/40 dark:bg-emerald-950/30">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span className="truncate text-emerald-700 dark:text-emerald-300">
+                  Invite link ready
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => copyToClipboard(sentInviteLink, "sent-link")}
+                className="shrink-0 gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-900/50 dark:hover:text-emerald-200 cursor-pointer"
+              >
+                {copiedIndex === "sent-link" ? (
+                  <>
+                    <Check className="size-3.5" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-3.5" />
+                    Copy
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* ── Error state ── */}
         {isListError && (

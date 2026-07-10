@@ -25,7 +25,7 @@ const router = createBrowserRouter([
     ),
   },
   {
-    path: "/invite/:token",
+    path: "/invites/accept/:token",
     element: (
       <Suspense fallback={<PageLoadingFallback />}>
         <AcceptInvitePage />

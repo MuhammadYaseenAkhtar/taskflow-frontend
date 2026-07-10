@@ -138,7 +138,7 @@ function AcceptInvitePage() {
           </p>
 
           <Link
-            to={`/auth/login?redirect=/invite/${token}`}
+            to={`/auth/login?redirect=/invites/accept/${token}`}
             className={cn(
               buttonVariants({ size: "lg" }),
               "w-full cursor-pointer transition-all duration-200 active:scale-[0.98]",
