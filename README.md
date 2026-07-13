@@ -21,11 +21,19 @@
   </a>
 </p>
 
-> **🔗 Live Demo:** *Coming soon — deployment in progress.*
+> **🔗 Live Demo:** [taskflow-yaseen.vercel.app](https://taskflow-yaseen.vercel.app) — log in with `yaseen@taskflow.dev` / `password123`
 
 Frontend half of [TaskFlow](https://github.com/MuhammadYaseenAkhtar/taskflow-backend) — a full-stack project management application built with React 19, TypeScript 6, Node.js, and PostgreSQL. The SPA handles auth, workspaces, projects, tasks, team members, and invites through a shared Express + Prisma API, with 381 frontend tests and 923 backend integration tests.
 
 **Full stack:** React 19 SPA + Express 5 API + Prisma ORM + PostgreSQL — all TypeScript 6, all tested end-to-end.
+
+### 🌐 Deployments
+
+| Service | URL |
+|---|---|
+| Frontend (Vercel) | [taskflow-yaseen.vercel.app](https://taskflow-yaseen.vercel.app) |
+| Backend API (Render) | [taskflow-api-3574.onrender.com](https://taskflow-api-3574.onrender.com) |
+| Database | Neon PostgreSQL (Singapore) |
 
 ---
 
