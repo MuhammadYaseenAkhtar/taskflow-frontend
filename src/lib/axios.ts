@@ -53,6 +53,11 @@ api.interceptors.response.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Already wrapped — pass through (e.g. from a retry in the 401 handler)
+    if (error instanceof ApiError) {
+      return Promise.reject(error);
+    }
+
     if (error.response) {
       const message =
         error.response.data?.message || "Something went wrong. Please try again.";

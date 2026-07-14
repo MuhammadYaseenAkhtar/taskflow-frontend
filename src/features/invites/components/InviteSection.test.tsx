@@ -69,7 +69,7 @@ describe("InviteSection", () => {
       submitForm();
 
       expect(
-        await screen.findByText(/please enter a valid email/i),
+        await screen.findByText(/email is required/i),
       ).toBeInTheDocument();
     });
 

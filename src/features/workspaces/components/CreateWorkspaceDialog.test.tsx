@@ -90,7 +90,7 @@ describe("CreateWorkspaceDialog", () => {
       await user.click(screen.getByRole("button", { name: /^create$/i }));
 
       expect(
-        await screen.findByText(/name must be at least 2 characters/i),
+        await screen.findByText(/name is required/i),
       ).toBeInTheDocument();
     });
 
@@ -114,7 +114,7 @@ describe("CreateWorkspaceDialog", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText(/name must be at least 2 characters/i),
+          screen.getByText(/name is required/i),
         ).toBeInTheDocument();
       });
 

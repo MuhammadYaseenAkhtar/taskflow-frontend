@@ -106,7 +106,7 @@ describe("CreateTaskDialog", () => {
       await user.click(createButton);
 
       expect(
-        await screen.findByText(/title must be at least 2 characters/i),
+        await screen.findByText(/title is required/i),
       ).toBeInTheDocument();
     });
 

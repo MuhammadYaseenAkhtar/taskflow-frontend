@@ -84,13 +84,13 @@ describe("RegisterForm", () => {
       await user.click(getSubmitButton());
 
       expect(
-        await screen.findByText(/name must be at least 2 characters/i),
+        await screen.findByText(/name is required/i),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/please enter a valid email/i),
+        screen.getByText(/email is required/i),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/password must be at least 8 characters/i),
+        screen.getByText(/password is required/i),
       ).toBeInTheDocument();
       expect(
         screen.getByText(/please confirm your password/i),
@@ -152,7 +152,7 @@ describe("RegisterForm", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText(/name must be at least 2 characters/i),
+          screen.getByText(/name is required/i),
         ).toBeInTheDocument();
       });
 

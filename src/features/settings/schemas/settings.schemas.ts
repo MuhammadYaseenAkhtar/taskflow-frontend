@@ -12,13 +12,15 @@ export const updateProfileSchema = z.object({
   name: z
     .string()
     .trim()
+    .min(1, "Name is required")
     .min(2, "Name must be at least 2 characters")
     .max(100, "Name must be at most 100 characters")
     .regex(/^[\p{L}\s\-'.]+$/u, "Name can only contain letters, spaces, hyphens, apostrophes, and periods"),
   email: z
     .string()
-    .email("Please enter a valid email address")
     .trim()
+    .min(1, "Email is required")
+    .email("Please enter a valid email address")
     .toLowerCase(),
 });
 
@@ -37,6 +39,7 @@ export const updatePasswordSchema = z
     oldPassword: z.string().min(1, "Current password is required"),
     newPassword: z
       .string()
+      .min(1, "New password is required")
       .min(8, "New password must be at least 8 characters")
       .max(72, "New password must be at most 72 characters"),
     confirmPassword: z.string().min(1, "Please confirm your new password"),

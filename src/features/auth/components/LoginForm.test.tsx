@@ -80,7 +80,7 @@ describe("LoginForm", () => {
       await user.click(getSubmitButton());
 
       expect(
-        await screen.findByText(/please enter a valid email/i),
+        await screen.findByText(/email is required/i),
       ).toBeInTheDocument();
       expect(
         screen.getByText(/password is required/i),
@@ -108,7 +108,7 @@ describe("LoginForm", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText(/please enter a valid email/i),
+          screen.getByText(/email is required/i),
         ).toBeInTheDocument();
       });
 

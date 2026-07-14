@@ -68,6 +68,7 @@ export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export const createTaskSchema = z.object({
   title: z
     .string()
+    .min(1, "Title is required")
     .min(2, "Title must be at least 2 characters.")
     .max(200, "Title must be at most 200 characters."),
   description: z
@@ -99,6 +100,7 @@ export type CreateTaskFormData = z.infer<typeof createTaskSchema>;
 export const updateTaskSchema = z.object({
   title: z
     .string()
+    .min(1, "Title is required")
     .min(2, "Title must be at least 2 characters.")
     .max(200, "Title must be at most 200 characters."),
   description: z

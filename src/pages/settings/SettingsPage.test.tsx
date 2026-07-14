@@ -174,10 +174,10 @@ describe("SettingsPage", () => {
       await user.click(getProfileSubmitButton());
 
       expect(
-        await screen.findByText(/name must be at least 2 characters/i),
+        await screen.findByText(/name is required/i),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/please enter a valid email/i),
+        screen.getByText(/email is required/i),
       ).toBeInTheDocument();
     });
 
@@ -191,7 +191,7 @@ describe("SettingsPage", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText(/name must be at least 2 characters/i),
+          screen.getByText(/name is required/i),
         ).toBeInTheDocument();
       });
 
@@ -332,7 +332,7 @@ describe("SettingsPage", () => {
         await screen.findByText(/current password is required/i),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/new password must be at least 8 characters/i),
+        screen.getByText(/new password is required/i),
       ).toBeInTheDocument();
       expect(
         screen.getByText(/please confirm your new password/i),

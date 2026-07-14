@@ -11,6 +11,7 @@ export const createProjectSchema = z.object({
   name: z
     .string()
     .trim()
+    .min(1, "Name is required")
     .min(2, "Name must be at least 2 characters")
     .max(100, "Name must be at most 100 characters"),
   description: z
@@ -36,6 +37,7 @@ export const updateProjectSchema = z.object({
   name: z
     .string()
     .trim()
+    .min(1, "Name is required")
     .min(2, "Name must be at least 2 characters")
     .max(100, "Name must be at most 100 characters"),
   description: z

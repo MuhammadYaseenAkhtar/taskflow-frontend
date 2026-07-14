@@ -1090,7 +1090,7 @@ describe("WorkspaceDetailPage", () => {
       await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       expect(
-        await screen.findByText("Name must be at least 2 characters"),
+        await screen.findByText(/name is required/i),
       ).toBeInTheDocument();
 
       expect(updateProject).not.toHaveBeenCalled();
