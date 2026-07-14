@@ -3,7 +3,11 @@ import { z } from "zod";
 const envSchema = z.object({
   VITE_API_URL: z
     .string()
-    .url("VITE_API_URL must be a valid URL (e.g. http://localhost:3000/api/v1)"),
+    .min(1, "VITE_API_URL is required")
+    .refine(
+      (val) => val.startsWith("/") || URL.canParse(val),
+      "VITE_API_URL must be a valid URL (e.g. https://api.example.com/api/v1) or a relative path (e.g. /api/v1)",
+    ),
 });
 
 const parsed = envSchema.safeParse(import.meta.env);
