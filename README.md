@@ -71,6 +71,33 @@ Frontend half of [TaskFlow](https://github.com/MuhammadYaseenAkhtar/taskflow-bac
 
 ## Architecture
 
+### Full-Stack Deployment
+
+```
+ ┌──────────────────────┐      ┌──────────────────────┐      ┌──────────────────────┐
+ │                      │      │                      │      │                      │
+ │   Browser (SPA)      │─────▶│   Vercel Edge         │─────▶│   Render (API)       │
+ │                      │      │   (rewrite proxy)     │      │                      │
+ │   taskflow-yaseen    │      │   /api/* → Render     │      │   taskflow-api-3574   │
+ │   .vercel.app        │      │                      │      │   .onrender.com      │
+ │                      │      │                      │      │                      │
+ └──────────────────────┘      └──────────────────────┘      └──────────┬───────────┘
+                                                                        │
+                                                                        │ Prisma
+                                                                        ▼
+                                                                ┌──────────────────┐
+                                                                │                  │
+                                                                │   Neon           │
+                                                                │   PostgreSQL 17  │
+                                                                │   (Singapore)    │
+                                                                │                  │
+                                                                └──────────────────┘
+```
+
+The SPA sends all API requests to its own domain (`/api/v1/...`). Vercel's edge rewrite proxies these to the Render backend, making requests same-origin so cookies work in all browsing modes.
+
+### Frontend Architecture
+
 ```
  ┌──────────────┐     ┌─────────────────────┐     ┌──────────────┐
  │   App.tsx     │────▶│    AppRouter.tsx     │────▶│   Pages      │
@@ -264,3 +291,11 @@ The test suite runs in CI on every push.
 ## License
 
 ISC — see [LICENSE](LICENSE) for details.
+
+---
+
+<p align="center">
+  Built by <a href="https://github.com/MuhammadYaseenAkhtar"><strong>Muhammad Yaseen Akhtar</strong></a>
+  <br />
+  <a href="https://github.com/MuhammadYaseenAkhtar">GitHub</a>
+</p>

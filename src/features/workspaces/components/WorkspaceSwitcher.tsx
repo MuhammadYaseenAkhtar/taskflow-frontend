@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateWorkspaceDialog } from "@/features/workspaces/components/CreateWorkspaceDialog";
 import { listWorkspaces } from "@/features/workspaces/api/workspace.api";
@@ -19,6 +19,7 @@ interface WorkspaceSwitcherProps {
  */
 export function WorkspaceSwitcher({ activeId, onWorkspaceChange }: WorkspaceSwitcherProps) {
   const [open, setOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const { data: workspaces, isLoading, isError } = useQuery({
@@ -117,10 +118,21 @@ export function WorkspaceSwitcher({ activeId, onWorkspaceChange }: WorkspaceSwit
 
           {/* New workspace action */}
           <div className="px-1 pb-1">
-            <CreateWorkspaceDialog />
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              className="cursor-pointer w-full"
+            >
+              <Plus className="size-4" />
+              New workspace
+            </Button>
           </div>
         </div>
       )}
+
+      {/* CreateWorkspaceDialog rendered unconditionally so the AlertDialog portal works reliably */}
+      <CreateWorkspaceDialog open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   );
 }

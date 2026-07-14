@@ -24,8 +24,15 @@ import {
   type CreateWorkspaceFormData,
 } from "@/features/workspaces/schemas/workspace.schemas";
 
-export function CreateWorkspaceDialog() {
-  const [open, setOpen] = useState(false);
+interface CreateWorkspaceDialogProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function CreateWorkspaceDialog({ open: openProp, onOpenChange }: CreateWorkspaceDialogProps = {}) {
+  const isControlled = openProp !== undefined;
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = isControlled ? openProp : internalOpen;
   const queryClient = useQueryClient();
 
   const {
@@ -38,6 +45,13 @@ export function CreateWorkspaceDialog() {
     resolver: zodResolver(createWorkspaceSchema),
     defaultValues: { name: "" },
   });
+
+  const setOpen = (newOpen: boolean) => {
+    if (!isControlled) {
+      setInternalOpen(newOpen);
+    }
+    onOpenChange?.(newOpen);
+  };
 
   const { mutate, isPending } = useMutation({
     mutationFn: createWorkspace,
@@ -74,22 +88,24 @@ export function CreateWorkspaceDialog() {
     mutate(data.name);
   };
 
-  const handleOpenChange = (open: boolean) => {
-    setOpen(open);
-    if (!open) reset();
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen);
+    if (!newOpen) reset();
   };
 
   return (
     <>
-      <Button
-        variant="default"
-        size="sm"
-        onClick={() => setOpen(true)}
-        className="cursor-pointer"
-      >
-        <Plus className="size-4" />
-        New workspace
-      </Button>
+      {!isControlled && (
+        <Button
+          variant="default"
+          size="sm"
+          onClick={() => setInternalOpen(true)}
+          className="cursor-pointer"
+        >
+          <Plus className="size-4" />
+          New workspace
+        </Button>
+      )}
 
       <AlertDialog open={open} onOpenChange={handleOpenChange}>
         <AlertDialogContent size="sm">
