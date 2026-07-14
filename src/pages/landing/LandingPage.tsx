@@ -8,7 +8,9 @@ import {
   LogIn,
   Sparkles,
   Briefcase,
-
+  BarChart3,
+  ListTodo,
+  UserPlus,
   Database,
   RefreshCw,
   GitBranch,
@@ -44,7 +46,7 @@ function InfoCard({
   icon: React.ElementType;
   title: string;
   description: string;
-  highlights: string[];
+  highlights?: string[];
 }) {
   const ref = useScrollReveal<HTMLDivElement>();
   return (
@@ -64,14 +66,16 @@ function InfoCard({
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm sm:mt-2">
           {description}
         </p>
-        <ul className="mt-3 flex flex-col gap-1.5 sm:mt-4 sm:gap-2">
-          {highlights.map((h) => (
-            <li key={h} className="flex items-start gap-2 text-xs text-muted-foreground sm:text-sm">
-              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-primary/70 sm:size-4" />
-              {h}
-            </li>
-          ))}
-        </ul>
+        {highlights && highlights.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-1.5 sm:mt-4 sm:gap-2">
+            {highlights.map((h) => (
+              <li key={h} className="flex items-start gap-2 text-xs text-muted-foreground sm:text-sm">
+                <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-primary/70 sm:size-4" />
+                {h}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
@@ -231,16 +235,21 @@ function LandingPage() {
               </div>
 
               {/* Bio */}
-              <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-violet-300/50 sm:mt-6 lg:justify-start">
+              <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-violet-300/50 sm:mt-6 lg:justify-start">
                 <span>Built by</span>
+                <span className="font-medium text-violet-200/90">
+                  Muhammad Yaseen Akhtar
+                </span>
+                <span className="hidden text-violet-300/40 sm:inline">&middot;</span>
+                <span className="text-violet-300/60">Full-stack developer</span>
                 <a
                   href="https://github.com/MuhammadYaseenAkhtar"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-violet-200/80 transition-colors hover:text-white"
                 >
-                  Muhammad Yaseen Akhtar
                   <ExternalLink className="size-3" />
+                  GitHub
                 </a>
               </div>
             </div>
@@ -315,6 +324,63 @@ function LandingPage() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════
+          WHAT IS TASKFLOW?
+          ══════════════════════════════════════ */}
+      <section id="overview" className="bg-background px-5 py-16 sm:px-6 sm:py-20 lg:py-28">
+        <div className="mx-auto max-w-6xl">
+          <Reveal>
+            <div className="mx-auto mb-12 max-w-2xl text-center sm:mb-16">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border bg-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary sm:px-4 sm:py-1.5">
+                Overview
+              </div>
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl xl:text-5xl">
+                What is{" "}
+                <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent dark:from-violet-400 dark:to-indigo-400">
+                  TaskFlow
+                </span>
+                ?
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base lg:text-lg">
+                A project management tool that helps teams organize work, track
+                progress, and get things done — without the complexity.
+              </p>
+            </div>
+          </Reveal>
+
+          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-2">
+            <Reveal>
+              <InfoCard
+                icon={Briefcase}
+                title="Organize by workspace"
+                description="Create separate spaces for different teams, clients, or projects. Keep everything neatly organized and easy to find."
+              />
+            </Reveal>
+            <Reveal>
+              <InfoCard
+                icon={ListTodo}
+                title="Track every task"
+                description="Break work into tasks with priorities, due dates, and assignees. Filter, search, and paginate to find anything fast."
+              />
+            </Reveal>
+            <Reveal>
+              <InfoCard
+                icon={UserPlus}
+                title="Invite your team"
+                description="Add members to workspaces, assign them to projects, and collaborate with role-based permissions."
+              />
+            </Reveal>
+            <Reveal>
+              <InfoCard
+                icon={BarChart3}
+                title="See progress at a glance"
+                description="Dashboard overviews, status charts, and activity feeds show you exactly where every project stands."
+              />
+            </Reveal>
           </div>
         </div>
       </section>
@@ -409,7 +475,7 @@ function LandingPage() {
             <InfoCard
               icon={Database}
               title="Multi-Tenant Database Design"
-              description="Workspace-scoped data isolation with 7 models. Soft deletes, composite unique constraints, and partial indexes for query performance."
+              description="Workspace-scoped data isolation with 8 models. Soft deletes, composite unique constraints, and partial indexes for query performance."
               highlights={[
                 "Workspace-scoped multi-tenancy via foreign keys",
                 "Soft delete (deletedAt) on all major entities",
@@ -429,7 +495,7 @@ function LandingPage() {
             <InfoCard
               icon={GitBranch}
               title="Layered Architecture"
-              description="Controller → Service → Repository separation with dependency injection. Consistent error envelope and structured JSON logging."
+              description="Controller → Service → Repository separation with modular service layers. Consistent error envelope and structured JSON logging."
               highlights={[
                 "Controller (HTTP) / Service (logic) / Repository (data)",
                 "923 integration tests against real PostgreSQL",
@@ -515,7 +581,7 @@ function LandingPage() {
               title="Full Task Lifecycle"
               description="Create, edit, delete, and filter tasks by status, priority, assignee, and due date. Pagination with URL-synced state."
               highlights={[
-                "Optimistic updates with React Query",
+                "Cache invalidation with React Query",
                 "Filters persisted in URL params",
                 "Server-side pagination with page/limit",
               ]}

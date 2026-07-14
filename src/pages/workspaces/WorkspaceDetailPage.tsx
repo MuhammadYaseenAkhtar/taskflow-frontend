@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowLeft, Building2, Calendar, FolderOpen, Kanban, Layers, LayoutDashboard, Loader2, Pencil, Settings, Trash2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Calendar, ChartPie, FolderOpen, Kanban, Layers, LayoutDashboard, Loader2, Pencil, Settings, Trash2, Users } from "lucide-react";
 import { MembersSection } from "@/features/members/components/MembersSection";
 import { InviteSection } from "@/features/invites/components/InviteSection";
 import { CreateProjectDialog } from "@/features/projects/components/CreateProjectDialog";
@@ -40,6 +40,8 @@ import {
 import { useWorkspaceStore } from "@/store/workspace";
 import { DashboardNavbar } from "@/pages/dashboard/DashboardNavbar";
 import { useWorkspaceDashboard } from "@/features/dashboard/hooks/useWorkspaceDashboard";
+import { TaskStatusDonut } from "@/features/dashboard/components/TaskStatusDonut";
+import { TaskStatusBar } from "@/features/dashboard/components/TaskStatusBar";
 import {
   deleteWorkspace,
   getWorkspace,
@@ -867,6 +869,62 @@ function WorkspaceDetailPage() {
                       value={dashboard?.summary.overdueTasks ?? "—"}
                       label="Overdue"
                     />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* ── Recent tasks ── */}
+            {/* ── Task status charts (donut + bar, side by side) ── */}
+            <div className="mb-10 grid w-full grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-xl bg-muted/30 p-4 ring-1 ring-foreground/5 sm:p-5">
+                <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <ChartPie className="size-4 text-muted-foreground" />
+                  Tasks by status
+                </h2>
+                {isDashboardLoading ? (
+                  <div className="flex justify-center py-10">
+                    <div className="size-40 animate-pulse rounded-full bg-muted" />
+                  </div>
+                ) : dashboard?.summary.taskCounts ? (
+                  <TaskStatusDonut taskCounts={dashboard.summary.taskCounts} />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center">
+                    <ChartPie className="size-8 text-muted-foreground/50" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        No data yet
+                      </p>
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        Task status data will appear here once tasks are created.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl bg-muted/30 p-4 ring-1 ring-foreground/5 sm:p-5">
+                <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <LayoutDashboard className="size-4 text-muted-foreground" />
+                  Task distribution
+                </h2>
+                {isDashboardLoading ? (
+                  <div className="flex justify-center py-10">
+                    <div className="h-40 animate-pulse rounded-xl bg-muted" />
+                  </div>
+                ) : dashboard?.summary.taskCounts ? (
+                  <TaskStatusBar taskCounts={dashboard.summary.taskCounts} />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center">
+                    <LayoutDashboard className="size-8 text-muted-foreground/50" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        No data yet
+                      </p>
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        Task distribution data will appear here once tasks are created.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>

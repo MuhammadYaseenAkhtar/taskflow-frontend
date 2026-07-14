@@ -9,6 +9,7 @@ interface LandingNavbarProps {
 }
 
 const navLinks = [
+  { label: "Overview", href: "#overview" },
   { label: "Backend", href: "#architecture" },
   { label: "Frontend", href: "#features" },
 ];

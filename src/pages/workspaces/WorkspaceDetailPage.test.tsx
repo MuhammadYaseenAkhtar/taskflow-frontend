@@ -728,7 +728,9 @@ describe("WorkspaceDetailPage", () => {
 
       expect(screen.getByText("5")).toBeInTheDocument();
       expect(screen.getAllByText("Projects").length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText("3")).toBeInTheDocument();
+      // "3" appears in both the Members stat card and the donut chart
+      // (3 members + 3 in-progress tasks in the legend).
+      expect(screen.getAllByText("3").length).toBeGreaterThanOrEqual(2);
       expect(screen.getAllByText("Members").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("22")).toBeInTheDocument();
       expect(screen.getByText("Total tasks")).toBeInTheDocument();
