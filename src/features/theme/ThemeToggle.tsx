@@ -20,14 +20,15 @@ function ThemeToggle({ className }: { className?: string }) {
 
   return (
     <Button
-      variant="outline"
-      size="icon"
+      variant="ghost"
+      size="sm"
       onClick={toggleTheme}
-      className={className}
+      className={`relative ${className ?? ""}`}
       aria-label={`Switch theme (currently ${theme})`}
       title={themeLabels[theme]}
     >
-      <Icon className="size-5" />
+      <Icon className="size-4" />
+      <span className="capitalize">{theme}</span>
       {theme === "system" && (
         <span
           className="absolute -bottom-0.5 -right-0.5 flex size-2.5 items-center justify-center"

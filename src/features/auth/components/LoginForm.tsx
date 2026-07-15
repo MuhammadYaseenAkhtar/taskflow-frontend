@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,13 +14,17 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, Loader2, Mail, Lock } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, Lock, UserCheck } from "lucide-react";
 import { login } from "@/features/auth/api/auth.api";
 import { ApiError } from "@/lib/api-error";
 import {
   loginSchema,
   type LoginFormData,
 } from "@/features/auth/schemas/auth.schemas";
+
+/** Demo credentials for quick access — matches the seeded test account. */
+const DEMO_EMAIL = "yaseen@taskflow.dev";
+const DEMO_PASSWORD = "password123";
 
 /**
  * Login form component.
@@ -89,6 +93,19 @@ function LoginForm() {
     setApiError(null);
     mutate({ email: data.email, password: data.password });
   };
+
+  const [isDemoLoggingIn, setIsDemoLoggingIn] = useState(false);
+
+  const handleDemoLogin = useCallback(() => {
+    setApiError(null);
+    setIsDemoLoggingIn(true);
+    mutate(
+      { email: DEMO_EMAIL, password: DEMO_PASSWORD },
+      {
+        onSettled: () => setIsDemoLoggingIn(false),
+      },
+    );
+  }, [mutate]);
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -209,6 +226,47 @@ function LoginForm() {
           </form>
         </CardContent>
       </Card>
+
+      {/* ── Demo credentials section ── */}
+      <div className="rounded-xl border border-dashed bg-muted/20 px-4 py-4 text-center">
+        <p className="mb-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          Quick demo access
+        </p>
+        <div className="mb-3 space-y-1 text-sm">
+          <p className="text-muted-foreground">
+            <span className="font-medium text-foreground">Email:</span>{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+              {DEMO_EMAIL}
+            </code>
+          </p>
+          <p className="text-muted-foreground">
+            <span className="font-medium text-foreground">Password:</span>{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+              {DEMO_PASSWORD}
+            </code>
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleDemoLogin}
+          disabled={isPendingSubmit || isDemoLoggingIn}
+          className="cursor-pointer transition-all duration-200 active:scale-[0.98]"
+        >
+          {isDemoLoggingIn ? (
+            <>
+              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+              Logging in…
+            </>
+          ) : (
+            <>
+              <UserCheck className="mr-1.5 size-3.5" />
+              Fill & log in
+            </>
+          )}
+        </Button>
+      </div>
 
       {/* Footer link */}
       <div className="text-center text-sm">

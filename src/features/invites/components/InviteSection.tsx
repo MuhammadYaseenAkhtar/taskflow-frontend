@@ -44,6 +44,42 @@ const STATUS_STYLES: Record<string, string> = {
   EXPIRED: "bg-muted text-muted-foreground",
 };
 
+/* ── localStorage helpers ── */
+
+const INVITE_LINKS_KEY = (wid: string) => `tf_invite_links_${wid}`;
+
+function getStoredInviteLinks(workspaceId: string): Record<string, string> {
+  try {
+    return JSON.parse(
+      localStorage.getItem(INVITE_LINKS_KEY(workspaceId)) || "{}",
+    );
+  } catch {
+    return {};
+  }
+}
+
+function storeInviteLink(
+  workspaceId: string,
+  inviteId: string,
+  link: string,
+) {
+  const links = getStoredInviteLinks(workspaceId);
+  links[inviteId] = link;
+  localStorage.setItem(
+    INVITE_LINKS_KEY(workspaceId),
+    JSON.stringify(links),
+  );
+}
+
+function removeInviteLink(workspaceId: string, inviteId: string) {
+  const links = getStoredInviteLinks(workspaceId);
+  delete links[inviteId];
+  localStorage.setItem(
+    INVITE_LINKS_KEY(workspaceId),
+    JSON.stringify(links),
+  );
+}
+
 interface InviteSectionProps {
   workspaceId: string;
   isOwner: boolean;
@@ -52,13 +88,13 @@ interface InviteSectionProps {
 /**
  * Invite section for the workspace detail page.
  *
- * Step 1 — UI layout only. No API wiring. Uses placeholder data.
- *
- * - OWNERs see: invite form + pending invites list (with cancel)
+ * - OWNERs see: invite form + pending invites list (with cancel + copy link)
  * - MEMBERs see: restricted message
  */
 export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
-  const [sentInviteLink, setSentInviteLink] = useState<string | null>(null);
+  const [storedLinks, setStoredLinks] = useState<Record<string, string>>(() =>
+    getStoredInviteLinks(workspaceId),
+  );
   const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
 
   const {
@@ -103,7 +139,8 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
     mutationFn: (email: string) => sendInvite(workspaceId, email),
     onSuccess: (data) => {
       if (data.inviteLink) {
-        setSentInviteLink(data.inviteLink);
+        storeInviteLink(workspaceId, data.id, data.inviteLink);
+        setStoredLinks((prev) => ({ ...prev, [data.id]: data.inviteLink! }));
       }
       toast.success("Invitation sent!");
       queryClient.invalidateQueries({ queryKey: ["invites", workspaceId] });
@@ -124,7 +161,13 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
 
   const { mutate: cancelMutate, isPending: isCancelling } = useMutation({
     mutationFn: (inviteId: string) => cancelInvite(workspaceId, inviteId),
-    onSuccess: () => {
+    onSuccess: (_data, inviteId) => {
+      removeInviteLink(workspaceId, inviteId);
+      setStoredLinks((prev) => {
+        const next = { ...prev };
+        delete next[inviteId];
+        return next;
+      });
       toast.success("Invitation cancelled.");
       queryClient.invalidateQueries({ queryKey: ["invites", workspaceId] });
     },
@@ -221,39 +264,6 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
           </div>
         </form>
 
-        {/* ── Invite link banner ── */}
-        {sentInviteLink && (
-          <div className="mt-4 animate-in slide-in-from-top-2 fade-in duration-300">
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm dark:border-emerald-900/40 dark:bg-emerald-950/30">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span className="truncate text-emerald-700 dark:text-emerald-300">
-                  Invite link ready
-                </span>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => copyToClipboard(sentInviteLink, "sent-link")}
-                className="shrink-0 gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-900/50 dark:hover:text-emerald-200 cursor-pointer"
-              >
-                {copiedIndex === "sent-link" ? (
-                  <>
-                    <Check className="size-3.5" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-3.5" />
-                    Copy
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
-
         {/* ── Error state ── */}
         {isListError && (
           <div className="mt-6 rounded-lg border border-dashed p-6 text-center">
@@ -296,7 +306,29 @@ export function InviteSection({ workspaceId, isOwner }: InviteSectionProps) {
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {storedLinks[invite.id] && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyToClipboard(storedLinks[invite.id], invite.id)
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 px-2 py-1 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 hover:text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-900/50 dark:hover:text-emerald-200 cursor-pointer"
+                        title="Copy invite link"
+                      >
+                        {copiedIndex === invite.id ? (
+                          <>
+                            <Check className="size-3" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3" />
+                            Copy link
+                          </>
+                        )}
+                      </button>
+                    )}
                     <span
                       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[invite.status] ?? "bg-muted text-muted-foreground"}`}
                     >

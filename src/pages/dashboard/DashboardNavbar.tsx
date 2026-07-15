@@ -101,6 +101,7 @@ export function DashboardNavbar() {
             className="cursor-pointer"
           >
             <Settings className="size-4" />
+            <span>Settings</span>
           </Button>
 
           <ThemeToggle />

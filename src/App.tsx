@@ -15,7 +15,11 @@ function useCrossTabLogout() {
         // Clean up the signal so the next logout broadcasts fresh
         localStorage.removeItem("tf_logout");
         queryClient.clear();
-        window.location.href = "/auth/login";
+        // Avoid a full-page reload if the user is already on an auth page
+        const path = window.location.pathname;
+        if (path !== "/auth/login" && path !== "/auth/register") {
+          window.location.href = "/auth/login";
+        }
       }
     };
     window.addEventListener("storage", handleStorage);

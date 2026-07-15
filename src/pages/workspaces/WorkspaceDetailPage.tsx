@@ -886,7 +886,8 @@ function WorkspaceDetailPage() {
                   <div className="flex justify-center py-10">
                     <div className="size-40 animate-pulse rounded-full bg-muted" />
                   </div>
-                ) : dashboard?.summary.taskCounts ? (
+                ) : dashboard?.summary.taskCounts &&
+                  Object.values(dashboard.summary.taskCounts).some((v) => v > 0) ? (
                   <TaskStatusDonut taskCounts={dashboard.summary.taskCounts} />
                 ) : (
                   <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center">
@@ -912,7 +913,8 @@ function WorkspaceDetailPage() {
                   <div className="flex justify-center py-10">
                     <div className="h-40 animate-pulse rounded-xl bg-muted" />
                   </div>
-                ) : dashboard?.summary.taskCounts ? (
+                ) : dashboard?.summary.taskCounts &&
+                  Object.values(dashboard.summary.taskCounts).some((v) => v > 0) ? (
                   <TaskStatusBar taskCounts={dashboard.summary.taskCounts} />
                 ) : (
                   <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center">
