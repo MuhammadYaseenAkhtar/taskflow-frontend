@@ -142,6 +142,13 @@ export function EditTaskDialog({
       queryClient.invalidateQueries({
         queryKey: ["tasks", workspaceId, projectId],
       });
+      // Also invalidate the board cache and dashboard if they exist
+      queryClient.invalidateQueries({
+        queryKey: ["tasks-kanban", workspaceId, projectId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["workspaces", workspaceId, "dashboard"],
+      });
       onOpenChange(false);
     },
     onError: (err) => {

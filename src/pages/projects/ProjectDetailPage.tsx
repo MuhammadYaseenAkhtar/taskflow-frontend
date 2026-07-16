@@ -1,5 +1,6 @@
-import { ArrowLeft, Building2, ListTodo, Users } from "lucide-react";
+import { ArrowLeft, Building2, Columns3, ListTodo, Users } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api-error";
@@ -8,6 +9,7 @@ import { useWorkspaceStore } from "@/store/workspace";
 import { getProject } from "@/features/projects/api/project.api";
 import { ProjectMembersSection } from "@/features/projectMembers/components/ProjectMembersSection";
 import { TasksSection } from "@/features/tasks/components/TasksSection";
+import { KanbanBoard } from "@/features/tasks/components/KanbanBoard";
 import { getWorkspace } from "@/features/workspaces/api/workspace.api";
 
 /** Tab configuration for the project detail page. */
@@ -17,6 +19,7 @@ const TABS = [
 ];
 
 function ProjectDetailPage() {
+  const [view, setView] = useState<"list" | "board">("list");
   const navigate = useNavigate();
   const { workspaceId, projectId } = useParams<{
     workspaceId: string;
@@ -161,11 +164,45 @@ function ProjectDetailPage() {
             {/* ── Tasks Tab ── */}
             {activeTab === "tasks" && (
               <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 ease-out mt-8 w-full">
-                <TasksSection
-                  workspaceId={workspaceId!}
-                  projectId={projectId!}
-                  isOwner={workspace?.role === "OWNER"}
-                />
+                {/* List / Board toggle */}
+                <div className="mb-4 flex items-center justify-end gap-1 rounded-lg bg-muted/50 p-0.5">
+                  <button
+                    onClick={() => setView("list")}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                      view === "list"
+                        ? "bg-card text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <ListTodo className="size-3.5" />
+                    List
+                  </button>
+                  <button
+                    onClick={() => setView("board")}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                      view === "board"
+                        ? "bg-card text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Columns3 className="size-3.5" />
+                    Board
+                  </button>
+                </div>
+
+                {view === "list" ? (
+                  <TasksSection
+                    workspaceId={workspaceId!}
+                    projectId={projectId!}
+                    isOwner={workspace?.role === "OWNER"}
+                  />
+                ) : (
+                  <KanbanBoard
+                    workspaceId={workspaceId!}
+                    projectId={projectId!}
+                    isOwner={workspace?.role === "OWNER"}
+                  />
+                )}
               </div>
             )}
 
