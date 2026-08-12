@@ -255,29 +255,9 @@ export function KanbanBoard({
     );
   }
 
-  const totalTasks =
-    tasksByStatus.TODO.length +
-    tasksByStatus.IN_PROGRESS.length +
-    tasksByStatus.DONE.length +
-    tasksByStatus.CANCELLED.length;
-
-  if (totalTasks === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">
-        <Circle className="size-8 text-muted-foreground/50" />
-        <div>
-          <p className="text-sm font-medium text-foreground">
-            No tasks yet
-          </p>
-          <p className="text-muted-foreground mt-0.5 text-xs">
-            Tasks will appear here once they are created.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   // ── Render ──
+  // Keep the columns visible when a project has no tasks. Each empty column
+  // provides a drop target and makes the board layout consistent.
 
   return (
     <>

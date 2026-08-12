@@ -23,7 +23,7 @@
 
 > **🔗 Live Demo:** [taskflow-yaseen.vercel.app](https://taskflow-yaseen.vercel.app) — log in with `yaseen@taskflow.dev` / `password123`
 
-Frontend half of [TaskFlow](https://github.com/MuhammadYaseenAkhtar/taskflow-backend) — a full-stack project management application built with React 19, TypeScript 6, Node.js, and PostgreSQL. The SPA handles auth, workspaces, projects, tasks, team members, and invites through a shared Express + Prisma API, with 381 frontend tests and 923 backend integration tests.
+Frontend half of [TaskFlow](https://github.com/MuhammadYaseenAkhtar/taskflow-backend) — a full-stack project management application built with React 19, TypeScript 6, Node.js, and PostgreSQL. The SPA handles auth, workspaces, projects, tasks, team members, and invites through a shared Express + Prisma API, with 381 frontend tests, 923 backend integration tests, and 13 Playwright E2E tests.
 
 **Full stack:** React 19 SPA + Express 5 API + Prisma ORM + PostgreSQL — all TypeScript 6, all tested end-to-end.
 
@@ -63,7 +63,7 @@ Frontend half of [TaskFlow](https://github.com/MuhammadYaseenAkhtar/taskflow-bac
 | HTTP Client | Axios |
 | Icons | lucide-react |
 | Toasts | sonner |
-| Testing | Vitest + Testing Library |
+| Testing | Vitest + Testing Library + Playwright |
 
 **Why these choices:** React Query handles server-state caching, deduplication, and background refetching out of the box — which means the local Zustand store only needs to hold UI state like the active workspace ID. Separating the two avoids the common trap of trying to mirror server state in a client store. Tailwind CSS 4 with shadcn/ui gives us a consistent design system without writing custom CSS for every component — the tradeoff is longer JSX class strings and occasionally fighting specificity, but for a CRUD-heavy SPA the velocity gain is worth it. React Router 7's nested layouts and loader patterns keep routing close to the data each route needs.
 
@@ -275,6 +275,9 @@ App starts at `http://localhost:5173` with hot reload.
 | `npm test` | Run 381+ tests |
 | `npm run test:watch` | Watch mode |
 | `npm run test:ui` | Vitest UI dashboard |
+| `npm run test:e2e` | Run Playwright E2E suite against live deployment |
+| `npm run test:e2e:headed` | Run E2E in headed mode (watch browser) |
+| `npm run test:e2e:ui` | Playwright UI dashboard |
 | `npm run lint` | ESLint check |
 | `npm run preview` | Preview production build |
 
@@ -282,9 +285,9 @@ App starts at `http://localhost:5173` with hot reload.
 
 ## Testing
 
-381 tests across 32 test files covering API layer, React components, custom hooks, and Zod validation schemas. Every feature is tested independently — API mocks simulate server responses, and component tests assert on rendered output, user interactions, and state changes.
+381 unit/component tests across 32 test files covering the API layer, React components, custom hooks, and Zod validation schemas (Vitest), plus 13 Playwright E2E tests covering the core user flows — auth, workspace/project/task creation, Kanban drag-and-drop, invites, settings, and theme persistence.
 
-The test suite runs in CI on every push.
+The unit suite runs in CI on every push; the E2E suite runs in a dedicated CI job against the live deployment (Vercel frontend + Render API), so it validates the real production stack end to end.
 
 ---
 

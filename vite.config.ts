@@ -24,5 +24,7 @@ export default defineConfig({
     setupFiles: "./src/test/setup.ts",
     css: true,
     reporters: ["verbose"],
+    // Keep Vitest scoped to unit tests; Playwright owns the e2e directory.
+    include: ["src/**/*.test.{ts,tsx}"],
   },
 });

@@ -39,6 +39,7 @@ export function DraggableTaskCard({
   return (
     <div
       ref={setNodeRef}
+      data-testid="kanban-task-card"
       style={style}
       {...listeners}
       {...attributes}

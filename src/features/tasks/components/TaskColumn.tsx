@@ -38,6 +38,7 @@ export function TaskColumn({
   return (
     <div
       ref={setNodeRef}
+      data-testid={`kanban-column-${id}`}
       className={`flex flex-col rounded-xl bg-muted/20 p-3 ring-1 ring-foreground/5 transition-colors duration-200 ${
         isOver ? "bg-muted/40 ring-primary/30" : ""
       }`}
