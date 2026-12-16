@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://taskflow-yaseen.vercel.app/sitemap.xml
