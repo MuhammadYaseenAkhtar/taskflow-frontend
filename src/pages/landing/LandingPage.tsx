@@ -25,10 +25,19 @@ import { useScrollReveal } from "@/features/landing/hooks/useScrollReveal";
 /* ────────────────────────────────────────────
    Reusable scroll-reveal wrapper
    ──────────────────────────────────────────── */
-function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Reveal({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   const ref = useScrollReveal<HTMLDivElement>();
   return (
-    <div ref={ref} className={`transition-all duration-700 ease-out ${className}`}>
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ease-out ${className}`}
+    >
       {children}
     </div>
   );
@@ -69,7 +78,10 @@ function InfoCard({
         {highlights && highlights.length > 0 && (
           <ul className="mt-3 flex flex-col gap-1.5 sm:mt-4 sm:gap-2">
             {highlights.map((h) => (
-              <li key={h} className="flex items-start gap-2 text-xs text-muted-foreground sm:text-sm">
+              <li
+                key={h}
+                className="flex items-start gap-2 text-xs text-muted-foreground sm:text-sm"
+              >
                 <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-primary/70 sm:size-4" />
                 {h}
               </li>
@@ -84,14 +96,25 @@ function InfoCard({
 /* ────────────────────────────────────────────
    Tech stack badge
    ──────────────────────────────────────────── */
-function StackBadge({ name, category }: { name: string; category: "frontend" | "backend" | "tooling" }) {
+function StackBadge({
+  name,
+  category,
+}: {
+  name: string;
+  category: "frontend" | "backend" | "tooling";
+}) {
   const colors = {
-    frontend: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800/40 dark:bg-violet-950/50 dark:text-violet-300",
-    backend: "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/40 dark:bg-indigo-950/50 dark:text-indigo-300",
-    tooling: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/50 dark:text-amber-300",
+    frontend:
+      "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800/40 dark:bg-violet-950/50 dark:text-violet-300",
+    backend:
+      "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/40 dark:bg-indigo-950/50 dark:text-indigo-300",
+    tooling:
+      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/50 dark:text-amber-300",
   };
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium sm:px-3 sm:py-1.5 ${colors[category]}`}>
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium sm:px-3 sm:py-1.5 ${colors[category]}`}
+    >
       {name}
     </span>
   );
@@ -160,7 +183,10 @@ function LandingPage() {
 
         {/* Animated gradient orbs */}
         <div className="pointer-events-none absolute top-1/4 -left-16 h-[30rem] w-[30rem] animate-pulse rounded-full bg-violet-400/20 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-1/4 -right-16 h-[35rem] w-[35rem] animate-pulse rounded-full bg-indigo-400/20 blur-3xl" style={{ animationDelay: "1.5s" }} />
+        <div
+          className="pointer-events-none absolute bottom-1/4 -right-16 h-[35rem] w-[35rem] animate-pulse rounded-full bg-indigo-400/20 blur-3xl"
+          style={{ animationDelay: "1.5s" }}
+        />
         <div className="pointer-events-none absolute top-1/2 left-1/3 h-48 w-48 rounded-full bg-fuchsia-400/10 blur-3xl sm:h-64 sm:w-64" />
 
         {/* Grid overlay */}
@@ -177,23 +203,21 @@ function LandingPage() {
           <div className="flex flex-col items-center text-center lg:flex-row lg:text-left lg:items-center lg:gap-16">
             {/* Hero text */}
             <div className="flex-1 min-w-0">
-              <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-violet-100 shadow-sm backdrop-blur-xs sm:px-4 sm:py-1.5 sm:text-sm">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-violet-100 shadow-sm backdrop-blur-xs sm:px-4 sm:py-1.5 sm:text-sm">
                 <Sparkles className="size-3 text-violet-300 sm:size-3.5" />
                 Full-stack project management application
               </div>
 
-              <h1 className="animate-in fade-in slide-in-from-bottom-8 duration-700 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl xl:text-6xl 2xl:text-7xl">
+              <h1 className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl xl:text-6xl 2xl:text-7xl">
                 TaskFlow
               </h1>
 
-              <p className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-100 mt-3 max-w-xl text-sm leading-relaxed text-violet-200/80 sm:mt-4 sm:text-base lg:text-xl">
-                A multi-tenant, full-stack project management application
-                built with a layered{" "}
-                <span className="font-semibold text-white">Express 5</span>{" "}
-                API,{" "}
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-violet-200/80 sm:mt-4 sm:text-base lg:text-xl">
+                A multi-tenant, full-stack project management application built
+                with a layered{" "}
+                <span className="font-semibold text-white">Express 5</span> API,{" "}
                 <span className="font-semibold text-white">Prisma ORM</span>,{" "}
-                and{" "}
-                <span className="font-semibold text-white">PostgreSQL</span>
+                and <span className="font-semibold text-white">PostgreSQL</span>
                 — served by a{" "}
                 <span className="font-semibold text-white">React 19</span>{" "}
                 frontend. Features JWT auth with refresh rotation, role-based
@@ -201,7 +225,7 @@ function LandingPage() {
                 CRUD workflows — with 1,304 tests across both repositories.
               </p>
 
-              <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200 mt-5 flex flex-col items-center gap-2.5 sm:mt-8 sm:flex-row lg:items-start">
+              <div className="mt-5 flex flex-col items-center gap-2.5 sm:mt-8 sm:flex-row lg:items-start">
                 <Link
                   to="/auth/register"
                   className="group inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-violet-700 shadow-lg transition-all duration-200 hover:bg-violet-50 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] sm:w-auto sm:px-8 sm:py-3.5 sm:text-base"
@@ -219,7 +243,7 @@ function LandingPage() {
               </div>
 
               {/* Real facts */}
-              <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-violet-300/70 sm:mt-6 sm:gap-x-6 sm:text-sm lg:justify-start">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-violet-300/70 sm:mt-6 sm:gap-x-6 sm:text-sm lg:justify-start">
                 <span className="flex items-center gap-1.5 sm:gap-2">
                   <CheckCircle2 className="size-3 text-violet-400 sm:size-4" />
                   1,304 passing tests
@@ -235,12 +259,14 @@ function LandingPage() {
               </div>
 
               {/* Bio */}
-              <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-violet-300/50 sm:mt-6 lg:justify-start">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-violet-300/50 sm:mt-6 lg:justify-start">
                 <span>Built by</span>
                 <span className="font-medium text-violet-200/90">
                   Muhammad Yaseen Akhtar
                 </span>
-                <span className="hidden text-violet-300/40 sm:inline">&middot;</span>
+                <span className="hidden text-violet-300/40 sm:inline">
+                  &middot;
+                </span>
                 <span className="text-violet-300/60">Full-stack developer</span>
                 <a
                   href="https://github.com/MuhammadYaseenAkhtar"
@@ -255,7 +281,7 @@ function LandingPage() {
             </div>
 
             {/* Hero visual — mockup card */}
-            <div className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 mt-8 w-full max-w-xs flex-1 sm:mt-10 sm:max-w-sm lg:mt-0 lg:max-w-md">
+            <div className="mt-8 w-full max-w-xs flex-1 sm:mt-10 sm:max-w-sm lg:mt-0 lg:max-w-md">
               <div className="relative">
                 <div className="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-b from-violet-400/20 via-transparent to-indigo-400/20 blur-2xl" />
 
@@ -265,7 +291,9 @@ function LandingPage() {
                     <div className="flex items-center justify-between border-b pb-2 sm:pb-3">
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <div className="size-2 rounded-full bg-violet-500 sm:size-3" />
-                        <span className="text-[10px] font-semibold text-gray-900 sm:text-xs">My Workspace</span>
+                        <span className="text-[10px] font-semibold text-gray-900 sm:text-xs">
+                          My Workspace
+                        </span>
                       </div>
                       <div className="flex items-center gap-1">
                         <div className="size-4 rounded-full bg-gray-200 sm:size-6" />
@@ -276,14 +304,31 @@ function LandingPage() {
                     {/* Stats row */}
                     <div className="mt-2 grid min-w-0 grid-cols-3 gap-1.5 sm:mt-4 sm:gap-3">
                       {[
-                        { label: "Projects", value: "12", color: "bg-violet-500" },
+                        {
+                          label: "Projects",
+                          value: "12",
+                          color: "bg-violet-500",
+                        },
                         { label: "Tasks", value: "48", color: "bg-indigo-500" },
-                        { label: "Members", value: "8", color: "bg-fuchsia-500" },
+                        {
+                          label: "Members",
+                          value: "8",
+                          color: "bg-fuchsia-500",
+                        },
                       ].map((stat) => (
-                        <div key={stat.label} className="rounded-lg bg-gray-50 px-1.5 py-1.5 text-center sm:p-3">
-                          <div className={`mx-auto mb-0.5 h-1 w-5 rounded-full sm:mb-1 sm:h-2 sm:w-8 ${stat.color}`} />
-                          <p className="text-sm font-bold text-gray-900 sm:text-lg">{stat.value}</p>
-                          <p className="text-[9px] text-gray-500 sm:text-xs">{stat.label}</p>
+                        <div
+                          key={stat.label}
+                          className="rounded-lg bg-gray-50 px-1.5 py-1.5 text-center sm:p-3"
+                        >
+                          <div
+                            className={`mx-auto mb-0.5 h-1 w-5 rounded-full sm:mb-1 sm:h-2 sm:w-8 ${stat.color}`}
+                          />
+                          <p className="text-sm font-bold text-gray-900 sm:text-lg">
+                            {stat.value}
+                          </p>
+                          <p className="text-[9px] text-gray-500 sm:text-xs">
+                            {stat.label}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -296,7 +341,10 @@ function LandingPage() {
                         { title: "User testing", done: false },
                         { title: "Deployment prep", done: false },
                       ].map((task) => (
-                        <div key={task.title} className="flex items-center gap-1.5 rounded-lg bg-gray-50 px-2 py-1.5 sm:gap-2 sm:px-3 sm:py-2">
+                        <div
+                          key={task.title}
+                          className="flex items-center gap-1.5 rounded-lg bg-gray-50 px-2 py-1.5 sm:gap-2 sm:px-3 sm:py-2"
+                        >
                           <div
                             className={`size-3 shrink-0 rounded-full border-2 sm:size-4 ${
                               task.done
@@ -331,7 +379,10 @@ function LandingPage() {
       {/* ══════════════════════════════════════
           WHAT IS TASKFLOW?
           ══════════════════════════════════════ */}
-      <section id="overview" className="bg-background px-5 py-16 sm:px-6 sm:py-20 lg:py-28">
+      <section
+        id="overview"
+        className="bg-background px-5 py-16 sm:px-6 sm:py-20 lg:py-28"
+      >
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <div className="mx-auto mb-12 max-w-2xl text-center sm:mb-16">
@@ -460,7 +511,10 @@ function LandingPage() {
       {/* ══════════════════════════════════════
           BACKEND ARCHITECTURE
           ══════════════════════════════════════ */}
-      <section id="architecture" className="bg-muted/30 px-5 py-16 sm:px-6 sm:py-20 lg:py-28">
+      <section
+        id="architecture"
+        className="bg-muted/30 px-5 py-16 sm:px-6 sm:py-20 lg:py-28"
+      >
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <SectionHeading
@@ -554,7 +608,10 @@ function LandingPage() {
       {/* ══════════════════════════════════════
           FRONTEND FEATURES
           ══════════════════════════════════════ */}
-      <section id="features" className="bg-background px-5 py-16 sm:px-6 sm:py-20 lg:py-28">
+      <section
+        id="features"
+        className="bg-background px-5 py-16 sm:px-6 sm:py-20 lg:py-28"
+      >
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <SectionHeading
@@ -654,8 +711,14 @@ function LandingPage() {
             {/* Brand */}
             <div className="flex flex-col gap-3 sm:gap-4">
               <div className="flex items-center gap-2.5">
-                <img src="/favicon.svg" alt="TaskFlow" className="size-6 sm:size-7" />
-                <span className="text-base font-bold tracking-tight sm:text-lg">TaskFlow</span>
+                <img
+                  src="/favicon.svg"
+                  alt="TaskFlow"
+                  className="size-6 sm:size-7"
+                />
+                <span className="text-base font-bold tracking-tight sm:text-lg">
+                  TaskFlow
+                </span>
               </div>
               <p className="max-w-xs text-xs leading-relaxed text-muted-foreground sm:text-sm">
                 A full-stack project management portfolio project. Built with
@@ -666,19 +729,35 @@ function LandingPage() {
             {/* Frontend */}
             <div className="flex flex-col gap-2 sm:gap-3">
               <h4 className="text-sm font-semibold">Frontend</h4>
-              <span className="text-xs text-muted-foreground sm:text-sm">React 19 + TypeScript 6</span>
-              <span className="text-xs text-muted-foreground sm:text-sm">Vite 8 + Tailwind CSS 4</span>
-              <span className="text-xs text-muted-foreground sm:text-sm">React Query 5 + Zustand 5</span>
-              <span className="text-xs text-muted-foreground sm:text-sm">shadcn/ui + React Router 7</span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                React 19 + TypeScript 6
+              </span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                Vite 8 + Tailwind CSS 4
+              </span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                React Query 5 + Zustand 5
+              </span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                shadcn/ui + React Router 7
+              </span>
             </div>
 
             {/* Backend */}
             <div className="flex flex-col gap-2 sm:gap-3">
               <h4 className="text-sm font-semibold">Backend</h4>
-              <span className="text-xs text-muted-foreground sm:text-sm">Node.js + Express 5</span>
-              <span className="text-xs text-muted-foreground sm:text-sm">Prisma ORM + PostgreSQL</span>
-              <span className="text-xs text-muted-foreground sm:text-sm">JWT auth (refresh rotation)</span>
-              <span className="text-xs text-muted-foreground sm:text-sm">Pino structured logging</span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                Node.js + Express 5
+              </span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                Prisma ORM + PostgreSQL
+              </span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                JWT auth (refresh rotation)
+              </span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                Pino structured logging
+              </span>
             </div>
 
             {/* Project */}
